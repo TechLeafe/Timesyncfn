@@ -96,7 +96,7 @@
   background: #fff;
   border: 1px solid var(--td-border);
   border-radius: 16px;
-  box-shadow: 0 3px 16px rgba(17,39,64,0.04);
+  box-shadow: 0 5px 12px rgba(20, 40, 55, 0.07);
 }
 
 /* TASK TITLE */
@@ -139,20 +139,11 @@
   font-weight: 750;
 }
 
-.task-details-page .task-current-status--pending {
-  background: #fff3dc;
-  color: #a46b16;
-}
+.task-details-page .task-current-status--pending { background: #FFF0E2; color: #D97706; border: 1px solid #F2C49A; }
 
-.task-details-page .task-current-status--in-progress {
-  background: #e9f4fd;
-  color: #2878b5;
-}
+.task-details-page .task-current-status--in-progress { background: #FFF9DB; color: #A18200; border: 1px solid #E9D77C; }
 
-.task-details-page .task-current-status--completed {
-  background: #e5f6eb;
-  color: #087b4d;
-}
+.task-details-page .task-current-status--completed { background: #E6F5EC; color: #087B4D; border: 1px solid #A4D8B8; }
 
 .task-details-page .details-status-dot {
   width: 8px;
@@ -496,4 +487,59 @@
   .task-details-page button {
     transition: none;
   }
+}
+
+/* PROFESSIONAL TASK DETAILS — existing markup */
+.task-details-page { gap: 16px; }
+.task-details-page .task-details-info-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.task-details-page .task-details-info-grid > div { background: var(--date-bg,#f6f8fa); border: 1px solid var(--date-edge,#e3e9ed); border-radius: 12px; padding: 15px; }
+.task-details-page .task-details-info-grid > div:nth-child(1) { --date-color:#b33e45; }
+.task-details-page .task-details-info-grid > div:nth-child(3) { --date-bg:#E7F3ED; --date-color:#176A49; --date-edge:#cfe5d8; }
+.task-details-page .task-details-info-grid > div:nth-child(4) { --date-bg:#FCF0E1; --date-color:#9C622C; --date-edge:#efdbc3; }
+.task-details-page .task-details-info-grid > div:nth-child(5) { --date-bg:#E9EEF8; --date-color:#405B89; --date-edge:#d3ddef; }
+.task-details-page .task-details-info-grid > div:nth-child(6) { --date-bg:#F1EBF7; --date-color:#78558C; --date-edge:#e1d5ed; }
+.task-details-page .task-details-info-grid span,
+.task-details-page .task-details-info-grid strong { color:var(--date-color,#405345); }
+.task-details-page .task-current-status--pending { background: #FFF0E2; color: #D97706; border: 1px solid #F2C49A; }
+.task-details-page .task-current-status--in-progress { background: #FFF9DB; color: #A18200; border: 1px solid #E9D77C; }
+.task-details-page .task-current-status--completed { background: #E6F5EC; color: #087B4D; border: 1px solid #A4D8B8; }
+.task-details-page .task-status-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.task-details-page .task-status-option:nth-child(1) { --status-bg:#FFF0E2; --status-color:#D97706; --status-edge:#F2C49A; }
+.task-details-page .task-status-option:nth-child(2) { --status-bg:#FFF9DB; --status-color:#A18200; --status-edge:#E9D77C; }
+.task-details-page .task-status-option:nth-child(3) { --status-bg:#E6F5EC; --status-color:#087B4D; --status-edge:#A4D8B8; }
+.task-details-page .task-status-option { min-height:94px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:8px; background:var(--status-bg,#fff); color:var(--status-color,#506b5a); border:1px solid var(--status-edge,#dce6df); border-radius:12px; }
+.task-details-page .task-status-option.is-selected,
+.task-details-page .task-status-option:has(input:checked) { background:var(--status-bg); color:var(--status-color); border-color:var(--status-color); box-shadow:none; }
+.task-details-page .task-status-option input { accent-color:var(--status-color,#087b4d); }
+.task-details-page .task-status-option:focus-within { outline:none; box-shadow:none; }
+.task-details-page .task-status-option:hover { border-color:var(--status-color); }
+.task-details-page .task-comments-section textarea { background:#F3F9F6; border-color:#D1E3D9; min-height:100px; }
+.task-details-page .task-comments-section .task-section-heading h2 { color:#183B35; }
+.task-details-page .comment-submit-button { background:#087B4D; }
+.task-details-page .comment-submit-button:disabled { background:#E3ECE6; color:#58786a; }
+.task-details-page .no-comments { display:none; }
+.task-details-page .task-comment-list:not(:has(.task-comment)) { margin:0; padding:0; }
+.task-details-page .task-comment { padding:14px 0; }
+@media(max-width:600px) {
+ .task-details-page .task-details-info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .task-details-page .task-status-options { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+ .task-details-page .task-status-option { padding:10px 5px; font-size:11px; }
+}
+@media(max-width:360px) {
+ .task-details-page .task-details-info-grid, .task-details-page .task-status-options { grid-template-columns:1fr; }
+}
+
+/* Single status-card border; keyboard focus stays on the radio. */
+.task-details-page .task-status-option,
+.task-details-page .task-status-option.is-selected,
+.task-details-page .task-status-option:has(input:checked),
+.task-details-page .task-status-option:hover,
+.task-details-page .task-status-option:focus-within {
+  border-width: 1px;
+  outline: none;
+  box-shadow: none;
+}
+.task-details-page .task-status-option input:focus-visible {
+  outline: 2px solid var(--status-color, #087b4d);
+  outline-offset: 2px;
 }

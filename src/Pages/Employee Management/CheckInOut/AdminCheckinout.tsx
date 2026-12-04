@@ -96,7 +96,8 @@ type AttendanceCorrectionStatus =
   | "Present"
   | "Half-Day Present"
   | "Pending"
-  | "Late Present";
+  | "Late Present"
+  | "Present Late";
 
 const ATTENDANCE_CORRECTION_STATUSES: AttendanceCorrectionStatus[] = [
   "Absent",
@@ -104,6 +105,7 @@ const ATTENDANCE_CORRECTION_STATUSES: AttendanceCorrectionStatus[] = [
   "Half-Day Present",
   "Pending",
   "Late Present",
+  "Present Late",
 ];
 
 const getAllowedCorrectionStatuses = (
@@ -115,8 +117,11 @@ const getAllowedCorrectionStatuses = (
     case "Present":
       return ["Absent"];
     case "Half-Day Present":
+      return ["Present"];
     case "Pending":
+      return ["Present", "Absent"];
     case "Late Present":
+    case "Present Late":
       return ["Present"];
     default:
       return [];
@@ -412,23 +417,6 @@ function AdminCheckinout() {
       return;
     }
 
-    if (correctionDate === correctionEmployee.day.slice(0, 10)) {
-      const currentStatus = correctionEmployee.attendanceStatus;
-      setCorrectionRecord(correctionEmployee);
-      setCorrectionError("");
-      setCorrectionLoading(false);
-      if (currentStatus && isAttendanceCorrectionStatus(currentStatus)) {
-        setCorrectionCurrentStatus(currentStatus);
-        setCorrectionNewStatus(
-          getAllowedCorrectionStatuses(currentStatus)[0] || ""
-        );
-      } else {
-        setCorrectionCurrentStatus("");
-        setCorrectionNewStatus("");
-      }
-      return;
-    }
-
     let cancelled = false;
     const fetchSelectedAttendance = async () => {
       setCorrectionLoading(true);
@@ -503,6 +491,7 @@ function AdminCheckinout() {
       correctionRecord.user_id !== correctionEmployee.user_id ||
       correctionRecord.day.slice(0, 10) !== correctionDate ||
       !isValidDate ||
+      correctionRecord.attendanceStatus !== correctionCurrentStatus ||
       !isAttendanceCorrectionStatus(correctionCurrentStatus) ||
       !isAttendanceCorrectionStatus(correctionNewStatus) ||
       !getAllowedCorrectionStatuses(correctionCurrentStatus).includes(
@@ -1156,6 +1145,7 @@ function AdminCheckinout() {
                           <TextField
                             className="admin-checkinout__correction-field"
                             label="Current Attendance Status"
+                            disabled
                             select
                             value={correctionCurrentStatus}
                             onChange={(event) => {
