@@ -8,13 +8,10 @@ import {
   EventAvailableRounded,
   AssignmentTurnedInRounded,
 
-<<<<<<< HEAD
   AssignmentTurnedInOutlined,
 
   // ArrowForwardRounded,
 
-=======
->>>>>>> 3589a6b9eb63f9777a9a763e6d0a44a7306cba92
   CheckCircleRounded,
   CancelRounded,
   HourglassTopRounded,
@@ -28,16 +25,6 @@ import "./EmployeeDashboard.css";
 
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
 /* ================= TYPES ================= */
-<<<<<<< HEAD
-
-interface EmployeeDashboardApiData {
-  todayAttendance?: TodaysAttendance;
-  attendanceHistory?: AttendanceHistoryRecord[];
-  leaveBalance?: LeaveBalance;
-  leaveRequestSummary?: LeaveRequestSummary;
-}
-=======
->>>>>>> 3589a6b9eb63f9777a9a763e6d0a44a7306cba92
 interface LeaveDetails {
   allocated: number;
   used: number;
@@ -91,6 +78,7 @@ interface EmployeeDashboardData {
   leaveBalance: LeaveBalance;
   leaveRequestSummary: LeaveRequestSummary;
   todaysAttendance: TodaysAttendance;
+  attendanceHistory?: AttendanceHistoryRecord[];
 }
 interface LoggedInUser {
   userId?: string;
@@ -344,97 +332,16 @@ const EmployeeDashboard = () => {
     "Employee";
   /* ================= FETCH API ================= */
   useEffect(() => {
-<<<<<<< HEAD
   const controller = new AbortController();
   let cancelled = false;
 
   const loadDashboard = async () => {
     try {
       const response =
-        await api.post<ApiResponse<EmployeeDashboardApiData>>(
+        await api.post<ApiResponse<EmployeeDashboardData>>(
           "/dashboard/employee",
           { date: "" },
           { signal: controller.signal }
-=======
-    const controller = new AbortController();
-    let cancelled = false;
-    let requestInProgress = false;
-    let hasLoadedData = false;
-    const loadDashboard = async (backgroundRefresh = false) => {
-      if (requestInProgress) return;
-      requestInProgress = true;
-      if (!backgroundRefresh) {
-        setError("");
-      }
-
-try {
-  // Start both independent API requests simultaneously.
-  const [dashboardResult, historyResult] =
-    await Promise.allSettled([
-      api.post<ApiResponse<EmployeeDashboardData>>(
-        "/dashboard/employee",
-        { date: "" },
-        { signal: controller.signal }
-      ),
-
-      api.post<ApiResponse<AttendanceHistoryRecord[]>>(
-        "/attendance/history",
-        {
-          user_id: "",
-          date: "",
-        },
-        { signal: controller.signal }
-      ),
-    ]);
-
-  // Dashboard data is essential.
-  if (dashboardResult.status === "rejected") {
-    throw dashboardResult.reason;
-  }
-
-  const payload = dashboardResult.value.data.data;
-
-  let attendance =
-    payload?.todaysAttendance ??
-    EMPTY_DATA.todaysAttendance;
-
-  const leaveBalance =
-    payload?.leaveBalance ??
-    EMPTY_DATA.leaveBalance;
-
-  const leaveRequestSummary =
-    payload?.leaveRequestSummary ??
-    EMPTY_DATA.leaveRequestSummary;
-
-  let workingHours = EMPTY_DATA.workingHours;
-
-  // Process attendance history independently.
-  if (historyResult.status === "fulfilled") {
-    const allHistory = historyResult.value.data.data;
-
-    if (Array.isArray(allHistory)) {
-      const user = getLoggedInUser();
-
-      const myEmployeeId =
-        user?.userId ?? user?.employeeId;
-
-      const myEmail = user?.email?.toLowerCase();
-
-      const myHistory = allHistory
-        .filter((record) => {
-          const matchesId =
-            Boolean(myEmployeeId) &&
-            record.employeeId === myEmployeeId;
-
-          const matchesEmail =
-            Boolean(myEmail) &&
-            record.email?.toLowerCase() === myEmail;
-
-          return matchesId || matchesEmail;
-        })
-        .sort((a, b) =>
-          b.day.localeCompare(a.day)
->>>>>>> 3589a6b9eb63f9777a9a763e6d0a44a7306cba92
         );
 
       const payload = response.data.data;
@@ -444,7 +351,7 @@ try {
       }
 
       const attendance =
-        payload.todayAttendance ??
+        payload.todaysAttendance ??
         EMPTY_DATA.todaysAttendance;
 
       const attendanceHistory =
@@ -487,7 +394,6 @@ try {
     }
   };
 
-<<<<<<< HEAD
   void loadDashboard();
 
   return () => {
@@ -497,19 +403,6 @@ try {
 
 }, []);
 
-=======
-    };
-    
-    // Fetch dashboard data only once when the page mounts
-    void loadDashboard();
-    // Cancel state updates when the page unmounts
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-
-  }, []);
->>>>>>> 3589a6b9eb63f9777a9a763e6d0a44a7306cba92
   /* ================= EXTRACT DATA ================= */
   const {
     
@@ -648,151 +541,7 @@ try {
           {error}
         </div>
       )}
-<<<<<<< HEAD
-
-          {/* STATISTICS */}
-          <section className="emp-stat-grid">
-
-        <article className="emp-stat-card emp-green">
-
-          <div className="emp-stat-header">
-
-            <div className="emp-stat-icon">
-
-              <AccessTimeRounded />
-
-            </div>
-
-            <span className="emp-stat-mini-icon">
-
-              <TrendingUpRounded />
-
-            </span>
-
-          </div>
-
-          <p className="emp-stat-label">
-
-            Working hours today
-
-          </p>
-
-          <h3>
-
-            {formatDuration(workingHours.today)}
-
-          </h3>
-
-          <div className="emp-stat-bottom">
-
-            <span className="emp-stat-dot" />
-
-            <span>{attendanceStatus}</span>
-
-          </div>
-
-        </article>
-
-        <article className="emp-stat-card emp-blue">
-
-          <div className="emp-stat-header">
-
-            <div className="emp-stat-icon">
-
-              <AutoGraphRounded />
-
-            </div>
-
-            <span className="emp-stat-mini-icon">
-
-              <TrendingUpRounded />
-
-            </span>
-
-          </div>
-
-          <p className="emp-stat-label">
-
-            This month's hours
-
-          </p>
-
-          <h3>
-
-            {formatDuration(workingHours.thisMonth)}
-
-          </h3>
-
-          <div className="emp-stat-bottom">
-
-            <span className="emp-stat-dot" />
-
-            <span>
-
-              Avg{" "}
-
-              {formatDuration(workingHours.averagePerDay)}
-
-              /day
-
-            </span>
-
-          </div>
-
-        </article>
-
-        <article className="emp-stat-card emp-orange">
-
-          <div className="emp-stat-header">
-
-            <div className="emp-stat-icon">
-
-              <PendingActionsRounded />
-
-            </div>
-
-            <span className="emp-stat-mini-icon">
-
-              {/* <AssignmentTurnedInRounded /> */}
-
-            </span>
-
-          </div>
-
-          <p className="emp-stat-label">
-
-            Pending leave requests
-
-          </p>
-
-          <h3>
-
-            {pendingRequests}
-
-          </h3>
-
-          <div className="emp-stat-bottom">
-
-            <span className="emp-stat-dot" />
-
-            <span>
-
-              {approvedRequests} approved
-
-              {" · "}
-
-              {rejectedRequests} rejected
-
-            </span>
-
-          </div>
-
-        </article>
-
-          </section>
-=======
           
->>>>>>> 3589a6b9eb63f9777a9a763e6d0a44a7306cba92
         </div>
       </section>
       {/* CHARTS */}
@@ -864,13 +613,10 @@ try {
           {totalRequests === 0 ? (
             <div className="emp-no-requests">
               <div className="emp-empty-icon">
-<<<<<<< HEAD
 
                 <AssignmentTurnedInOutlined />
 
-=======
                 <AssignmentTurnedInRounded />
->>>>>>> 3589a6b9eb63f9777a9a763e6d0a44a7306cba92
               </div>
               <h4>No leave requests yet</h4>
               <p>

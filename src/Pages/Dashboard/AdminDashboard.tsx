@@ -6,7 +6,6 @@ import {
   CalendarMonthRounded,
   PendingActionsRounded,
   EventAvailableRounded,
-  AssignmentTurnedInRounded,
   GroupsRounded,
   CheckCircleRounded,
   HourglassTopRounded,

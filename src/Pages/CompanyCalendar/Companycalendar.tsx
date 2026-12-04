@@ -1135,19 +1135,26 @@ const loadMonthlyAchievement = useCallback(async () => {
           <span className="cc-month-summary">{loading ? "Loading..." : `${monthHolidays.length} holiday${monthHolidays.length === 1 ? "" : "s"} this month`}</span>
 
           <div className="cc-achievement-actions">
-            {!isCompanyAdmin && monthlyAchievement && (
-              <button
-                type="button"
-                className="cc-monthly-achievement-btn"
-                onClick={() =>
-                  setShowAchievementCard((prev) => !prev)
-                }
-                aria-expanded={showAchievementCard}
-              >
-                <Trophy size={17} />
-                Monthly Achievement
-              </button>
-            )}
+            {!isCompanyAdmin && (
+  <button
+    type="button"
+    className="cc-monthly-achievement-btn"
+    disabled={monthlyAchievementLoading}
+    onClick={async () => {
+      if (showAchievementCard) {
+        setShowAchievementCard(false);
+        return;
+      }
+
+      setShowAchievementCard(true);
+      await loadMonthlyAchievement();
+    }}
+    aria-expanded={showAchievementCard}
+  >
+    <Trophy size={17} />
+    Monthly Achievement
+  </button>
+)}
             {isCompanyAdmin && !loading && monthHolidays.length > 0 && (
               <button
                 type="button"
