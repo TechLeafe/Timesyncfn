@@ -600,32 +600,6 @@ function EmployeeLeavesPermissions() {
     void fetchLeavePolicy();
   }, [fetchLeaveRequests, fetchLeavePolicy]);
 
-  useEffect(() => {
-    const refreshRequests = () => {
-      if (document.visibilityState === "visible") {
-        void fetchLeaveRequests(true);
-      }
-    };
-
-    document.addEventListener(
-      "visibilitychange",
-      refreshRequests
-    );
-    window.addEventListener("focus", refreshRequests);
-    const refreshInterval = window.setInterval(
-      refreshRequests,
-      30_000
-    );
-
-    return () => {
-      document.removeEventListener(
-        "visibilitychange",
-        refreshRequests
-      );
-      window.removeEventListener("focus", refreshRequests);
-      window.clearInterval(refreshInterval);
-    };
-  }, [fetchLeaveRequests]);
 
   /* ================= FILTERED REQUESTS ================= */
 

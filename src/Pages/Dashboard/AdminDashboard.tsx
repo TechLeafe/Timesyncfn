@@ -59,6 +59,7 @@ interface AdminDashboardData {
   employeeStatistics: EmployeeStatistics;
   attendanceStatistics: AttendanceStatistics;
   leaveStatistics: LeaveStatistics;
+  todayAttendance: DailyAttendanceRecord[];
 }
 
 interface DailyAttendanceRecord {
@@ -163,13 +164,10 @@ function AdminDashboard() {
   const [dashboard, setDashboard] =
     useState<AdminDashboardData | null>(null);
 
-  const [attendanceRecords, setAttendanceRecords] =
-    useState<DailyAttendanceRecord[] | null>(null);
-
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState("");
-  const [attendanceError, setAttendanceError] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
+  const attendanceRecords = dashboard?.todayAttendance ?? null;
 
   const [userName] = useState(getUserName);
   const [now] = useState(() => new Date());
@@ -178,87 +176,61 @@ function AdminDashboard() {
     setRefreshCount((value) => value + 1);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
+  
+useEffect(() => {
+  let cancelled = false;
 
-    const fetchData = async () => {
-      setLoading(true);
-      setDashboardError("");
-      setAttendanceError("");
+  const fetchData = async () => {
+    setLoading(true);
+    setDashboardError("");
 
-      const [dashboardResult, attendanceResult] =
-        await Promise.allSettled([
-          api.post<ApiResponse<AdminDashboardData>>(
-            "/dashboard/admin",
-            { date: "" }
-          ),
-          api.post<ApiResponse<DailyAttendanceRecord[]>>(
-            "/attendance/daily",
-            { user_id: "", date: "" }
-          ),
-        ]);
+    try {
+      const response = await api.post<
+        ApiResponse<AdminDashboardData>
+      >("/dashboard/admin", { date: "" });
 
       if (cancelled) return;
 
-      if (dashboardResult.status === "fulfilled") {
-        const body = dashboardResult.value.data;
+      const body = response.data;
 
-        if (
-          body.success !== false &&
-          body.data?.employeeStatistics &&
-          body.data?.attendanceStatistics &&
-          body.data?.leaveStatistics
-        ) {
-          setDashboard(body.data);
-        } else {
-          setDashboard(null);
-          setDashboardError(
-            body.message || "Unable to load dashboard data."
-          );
-        }
+      if (
+        body.success !== false &&
+        body.data?.employeeStatistics &&
+        body.data?.attendanceStatistics &&
+        body.data?.leaveStatistics &&
+        Array.isArray(body.data?.todayAttendance)
+      ) {
+        setDashboard(body.data);
       } else {
         setDashboard(null);
         setDashboardError(
+          body.message || "Unable to load dashboard data."
+        );
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setDashboard(null);
+        setDashboardError(
           getErrorMessage(
-            dashboardResult.reason,
+            error,
             "Unable to load dashboard data."
           )
         );
       }
-
-      if (attendanceResult.status === "fulfilled") {
-        const body = attendanceResult.value.data;
-
-        if (
-          body.success !== false &&
-          Array.isArray(body.data)
-        ) {
-          setAttendanceRecords(body.data);
-        } else {
-          setAttendanceRecords(null);
-          setAttendanceError(
-            body.message || "Unable to load attendance."
-          );
-        }
-      } else {
-        setAttendanceRecords(null);
-        setAttendanceError(
-          getErrorMessage(
-            attendanceResult.reason,
-            "Unable to load attendance."
-          )
-        );
+    } finally {
+      if (!cancelled) {
+        setLoading(false);
       }
+    }
+  };
 
-      setLoading(false);
-    };
+  void fetchData();
 
-    void fetchData();
+  return () => {
+    cancelled = true;
+  };
+}, [refreshCount]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshCount]);
 
   const employeeStats = dashboard?.employeeStatistics;
   const attendanceStats = dashboard?.attendanceStatistics;
@@ -433,22 +405,14 @@ const attendanceItems = [
         </div>
       </section>
       
+      {dashboardError && (
+      <div className="admin-match-errors">
+      <Alert severity="error">
+         {dashboardError}
+      </Alert>
+      </div>
+     )}
 
-      {(dashboardError || attendanceError) && (
-        <div className="admin-match-errors">
-          {dashboardError && (
-            <Alert severity="error">
-              {dashboardError}
-            </Alert>
-          )}
-
-          {attendanceError && (
-            <Alert severity="warning">
-              {attendanceError}
-            </Alert>
-          )}
-        </div>
-      )}
 
       {/* PREMIUM WORKFORCE STAT CARDS */}
       <section className="admin-kpi-grid">
@@ -603,7 +567,7 @@ const attendanceItems = [
           ) : totalLeaveRequests === 0 ? (
             <div className="emp-no-requests">
               <div className="emp-empty-icon">
-                <AssignmentTurnedInRounded />
+                {/* <AssignmentTurnedInRounded /> */}
               </div>
 
               <h4>No leave requests yet</h4>

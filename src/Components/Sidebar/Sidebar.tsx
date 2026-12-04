@@ -40,8 +40,10 @@ import "./Sidebar.css";
 interface SidebarProps {
   mobileOpen: boolean;
   isMobile: boolean;
+  isCollapsed: boolean;
   onClose: () => void;
   onOpenSupport: () => void;
+  onToggleCollapse: () => void;
 }
 
 interface NavItem {
@@ -143,8 +145,10 @@ const navItems: NavItem[] = [
 function Sidebar({
   mobileOpen,
   isMobile,
+  isCollapsed,
   onClose,
   onOpenSupport,
+  onToggleCollapse,
 }: SidebarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -228,32 +232,48 @@ function Sidebar({
         isMobile
           ? "sidebar-drawer-mobile"
           : "sidebar-drawer-desktop"
+      } ${
+        !isMobile && isCollapsed
+          ? "sidebar-drawer-collapsed"
+          : ""
       }`}
       ModalProps={
         isMobile ? { keepMounted: true } : undefined
       }
     >
-      <Box className="sidebar-container">
-
+      <Box
+        className={`sidebar-container ${
+          !isMobile && isCollapsed
+            ? "sidebar-container-collapsed"
+            : ""
+        }`}
+      >
         {/* ======================================
             LOGO AND WORKSPACE TITLE
         ====================================== */}
 
         <Box className="sidebar-logo">
           <Box className="sidebar-brand-info">
-
             <Box className="sidebar-logo-image">
               <img
-                src="/hrms logo v 1.6.jpg"
-                alt="HRMS Company Logo"
+                src={
+                    isCollapsed
+                      ? "/hrms logo.png"
+                      : "/hrms logo v 1.6.jpg"
+                }
+                alt="HRMS Portal Logo"
               />
+   
             </Box>
 
-            <Typography className="sidebar-brand-subtitle">
-              Employee Workspace
-            </Typography>
-
+            {!isCollapsed && (
+              <Typography className="sidebar-brand-subtitle">
+                Employee Workspace
+              </Typography>
+            )}
           </Box>
+
+          {/* MOBILE CLOSE BUTTON */}
 
           {isMobile && (
             <IconButton
@@ -265,19 +285,54 @@ function Sidebar({
               <CloseRoundedIcon />
             </IconButton>
           )}
+          
         </Box>
 
         {/* ======================================
-            MENU TITLE
-        ====================================== */}
+    WORKSPACE TITLE + COLLAPSE BUTTON
+====================================== */}
 
-        <Typography
-          className="sidebar-section-title"
-          component="div"
-        >
-          WORKSPACE
-        </Typography>
+<Box className="sidebar-section-header">
+  {!isCollapsed && (
+    <Typography
+      className="sidebar-section-title"
+      component="div"
+    >
+      WORKSPACE
+    </Typography>
+  )}
 
+  {!isMobile && (
+    <Tooltip
+      title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+      placement="right"
+      arrow
+    >
+      <IconButton
+        className="sidebar-collapse-button"
+        onClick={() => {
+            console.log("SIDEBAR BUTTON CLICKED");
+            onToggleCollapse();
+        }}
+        aria-label={
+          isCollapsed ? "Expand sidebar" : "Collapse sidebar"
+        }
+        size="small"
+      >
+        <img
+          key={isCollapsed ? "collapsed" : "expanded"}
+          src={
+            isCollapsed
+              ? "/sidebar-expand.svg"
+              : "/sidebar-collapse.svg"
+          }
+          alt=""
+          className="sidebar-collapse-icon"
+        />
+      </IconButton>
+    </Tooltip>
+  )}
+</Box>
         {/* ======================================
             ROLE-BASED NAVIGATION
         ====================================== */}
@@ -293,34 +348,42 @@ function Sidebar({
               pathname.startsWith(`${item.path}/`);
 
             return (
-              <ListItemButton
+              <Tooltip
                 key={`${item.label}-${item.path}`}
-                selected={isActive}
-                className={`sidebar-nav-item ${
-                  isActive
-                    ? "sidebar-nav-item-active"
-                    : ""
-                }`}
-                onClick={() =>
-                  handleNavigate(item.path)
-                }
+                title={isCollapsed ? item.label : ""}
+                placement="right"
+                arrow
               >
-                <ListItemIcon className="sidebar-nav-icon">
-                  {item.icon}
-                </ListItemIcon>
+                <ListItemButton
+                  selected={isActive}
+                  className={`sidebar-nav-item ${
+                    isActive
+                      ? "sidebar-nav-item-active"
+                      : ""
+                  }`}
+                  onClick={() =>
+                    handleNavigate(item.path)
+                  }
+                >
+                  <ListItemIcon className="sidebar-nav-icon">
+                    {item.icon}
+                  </ListItemIcon>
 
-                <ListItemText
-                  primary={item.label}
-                  className="sidebar-nav-text"
-                />
+                  {!isCollapsed && (
+                    <ListItemText
+                      primary={item.label}
+                      className="sidebar-nav-text"
+                    />
+                  )}
 
-                {isActive && (
-                  <span
-                    className="sidebar-active-indicator"
-                    aria-hidden="true"
-                  />
-                )}
-              </ListItemButton>
+                  {isActive && (
+                    <span
+                      className="sidebar-active-indicator"
+                      aria-hidden="true"
+                    />
+                  )}
+                </ListItemButton>
+              </Tooltip>
             );
           })}
         </List>
@@ -330,58 +393,67 @@ function Sidebar({
         ====================================== */}
 
         <Box className="sidebar-bottom">
+          {/* EMPLOYEE SUPPORT CARD */}
 
-          {/* ====================================
-              EMPLOYEE SUPPORT CARD
-          ==================================== */}
-
-          <Box
-            component="button"
-            type="button"
-            className="sidebar-support-card"
-            onClick={handleSupportClick}
-            aria-label="Open Employee Support"
-            sx={{
-              width: "100%",
-              display: "block",
-              textAlign: "left",
-              cursor: "pointer",
-              font: "inherit",
-              color: "inherit",
-              transition:
-                "background-color 0.2s ease, border-color 0.2s ease",
-              "&:hover": {
-                backgroundColor: "#DDF4E7",
-                borderColor: "#B7E5C9",
-              },
-              "&:focus-visible": {
-                outline: "2px solid #00875A",
-                outlineOffset: "3px",
-              },
-            }}
+          <Tooltip
+            title={isCollapsed ? "Employee Support" : ""}
+            placement="right"
+            arrow
           >
-            <Box className="sidebar-support-icon">
-              <SupportAgentOutlinedIcon />
+            <Box
+              component="button"
+              type="button"
+              className="sidebar-support-card"
+              onClick={handleSupportClick}
+              aria-label="Open Employee Support"
+              sx={{
+                width: "100%",
+                display: "block",
+                textAlign: "left",
+                cursor: "pointer",
+                font: "inherit",
+                color: "inherit",
+                transition:
+                  "background-color 0.2s ease, border-color 0.2s ease",
+                "&:hover": {
+                  backgroundColor: "#DDF4E7",
+                  borderColor: "#B7E5C9",
+                },
+                "&:focus-visible": {
+                  outline: "2px solid #00875A",
+                  outlineOffset: "3px",
+                },
+              }}
+            >
+              <Box className="sidebar-support-icon">
+                <SupportAgentOutlinedIcon />
+              </Box>
+
+              {!isCollapsed && (
+                <>
+                  <Typography className="sidebar-support-title">
+                    Employee Support
+                  </Typography>
+
+                  <Typography className="sidebar-support-description">
+                    Need assistance? Contact your HR team.
+                  </Typography>
+                </>
+              )}
             </Box>
-
-            <Typography className="sidebar-support-title">
-              Employee Support
-            </Typography>
-
-            <Typography className="sidebar-support-description">
-              Need assistance? Contact your HR team.
-            </Typography>
-          </Box>
+          </Tooltip>
 
           {/* DIVIDER */}
 
           <Divider className="sidebar-divider" />
 
-          {/* ====================================
-              LOGOUT
-          ==================================== */}
+          {/* LOGOUT */}
 
-          <Tooltip title="Log out" placement="right">
+          <Tooltip
+            title={isCollapsed ? "Log out" : ""}
+            placement="right"
+            arrow
+          >
             <ListItemButton
               className="sidebar-logout"
               onClick={handleLogout}
@@ -390,13 +462,14 @@ function Sidebar({
                 <LogoutOutlinedIcon />
               </ListItemIcon>
 
-              <ListItemText
-                primary="Log out"
-                className="sidebar-logout-text"
-              />
+              {!isCollapsed && (
+                <ListItemText
+                  primary="Log out"
+                  className="sidebar-logout-text"
+                />
+              )}
             </ListItemButton>
           </Tooltip>
-
         </Box>
       </Box>
     </Drawer>

@@ -45,7 +45,8 @@
 
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 8px;
 
   position: relative;
 
@@ -88,7 +89,7 @@
 .sidebar-brand-info {
   width: 100%;
   min-width: 0;
-
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -124,19 +125,28 @@
   background: #f4f6f8;
 }
 
-/* ==========================================
-   SECTION TITLE
-========================================== */
+/* WORKSPACE TITLE + COLLAPSE BUTTON */
+
+.sidebar-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 12px 18px 8px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
 
 .sidebar-section-title.MuiTypography-root {
-  padding: 24px 24px 13px;
-  color: #9aa5b5;
+  padding: 0;
+  color: #000;
 
-  font-size: 10px;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.6px;
 
-  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ==========================================
@@ -414,6 +424,103 @@
 }
 
 /* ==========================================
+   COLLAPSIBLE DESKTOP SIDEBAR
+========================================== */
+
+.sidebar-drawer {
+  transition: width 0.3s ease;
+}
+
+.sidebar-drawer .MuiDrawer-paper {
+  transition: width 0.3s ease;
+}
+
+/* Collapsed sidebar width */
+
+.sidebar-drawer.sidebar-drawer-collapsed {
+  width: 76px;
+}
+
+.sidebar-drawer.sidebar-drawer-collapsed .MuiDrawer-paper {
+  width: 76px;
+}
+
+/* Logo */
+
+.sidebar-container-collapsed .sidebar-logo {
+  justify-content: center;
+  padding: 5px 4px;
+}
+
+.sidebar-container-collapsed .sidebar-logo-image {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-container-collapsed .sidebar-logo-image img {
+  width: 44px;
+  height: 44px;
+  max-width: 44px;
+  object-fit: contain;
+}
+
+/* Navigation */
+
+.sidebar-container-collapsed .sidebar-nav.MuiList-root {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.sidebar-container-collapsed .sidebar-nav-item.MuiListItemButton-root {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.sidebar-container-collapsed .sidebar-nav-icon.MuiListItemIcon-root {
+  min-width: 0;
+  justify-content: center;
+}
+
+.sidebar-container-collapsed .sidebar-active-indicator {
+  display: none;
+}
+
+/* Support card */
+
+.sidebar-container-collapsed .sidebar-bottom {
+  padding: 8px;
+}
+
+.sidebar-container-collapsed .sidebar-support-card {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+  min-height: 48px;
+}
+
+.sidebar-container-collapsed .sidebar-support-icon {
+  margin: 0;
+}
+
+/* Logout */
+
+.sidebar-container-collapsed .sidebar-logout.MuiListItemButton-root {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.sidebar-container-collapsed .sidebar-logout-icon.MuiListItemIcon-root {
+  min-width: 0;
+  justify-content: center;
+}
+
+
+/* ==========================================
    TABLET + MOBILE DRAWER
 ========================================== */
 
@@ -514,5 +621,105 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar-nav-item {
     transition: none !important;
+  }
+}
+
+
+/* ==========================================
+   SIDEBAR WORKSPACE COLLAPSE BUTTON
+========================================== */
+
+.sidebar-section-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 8px 18px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.sidebar-section-title.MuiTypography-root {
+  padding: 0;
+  color: #000;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.sidebar-collapse-button.MuiIconButton-root {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  color: #596c83;
+  background: #f4f6f8;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.sidebar-collapse-button.MuiIconButton-root:hover {
+  background: #e5f4ec;
+}
+
+.sidebar-collapse-button.MuiIconButton-root:focus-visible {
+  outline: 2px solid #087b4d;
+  outline-offset: 2px;
+}
+
+.sidebar-collapse-icon {
+  display: block;
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  pointer-events: none;
+  animation: sidebarIconSwap 0.3s ease;
+}
+
+@keyframes sidebarIconSwap {
+  from {
+    opacity: 0.35;
+    transform: scale(0.8) rotateY(90deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotateY(0deg);
+  }
+}
+
+/* Center button when sidebar is collapsed */
+
+.sidebar-container-collapsed .sidebar-section-header {
+  justify-content: center;
+  padding: 8px 4px;
+}
+
+.sidebar-container-collapsed .sidebar-collapse-button.MuiIconButton-root {
+  flex-basis: 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.sidebar-container-collapsed .sidebar-collapse-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Respect reduced-motion preference */
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-collapse-button.MuiIconButton-root,
+  .sidebar-collapse-icon {
+    transition: none !important;
+    animation: none !important;
   }
 }

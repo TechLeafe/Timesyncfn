@@ -16,6 +16,8 @@ import {
 
   AssignmentTurnedInRounded,
 
+  AssignmentTurnedInOutlined,
+
   // ArrowForwardRounded,
 
   CheckCircleRounded,
@@ -35,6 +37,12 @@ import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration
 
 /* ================= TYPES ================= */
 
+interface EmployeeDashboardApiData {
+  todayAttendance?: TodaysAttendance;
+  attendanceHistory?: AttendanceHistoryRecord[];
+  leaveBalance?: LeaveBalance;
+  leaveRequestSummary?: LeaveRequestSummary;
+}
 interface LeaveDetails {
 
   allocated: number;
@@ -507,187 +515,76 @@ const EmployeeDashboard = () => {
   /* ================= FETCH API ================= */
 
   useEffect(() => {
+  const controller = new AbortController();
+  let cancelled = false;
 
-    const controller = new AbortController();
-    let cancelled = false;
-    let requestInProgress = false;
-    let hasLoadedData = false;
-
-    const loadDashboard = async (backgroundRefresh = false) => {
-      if (requestInProgress) return;
-      requestInProgress = true;
-
-      if (!backgroundRefresh) {
-        setError("");
-      }
-
-try {
-  // Start both independent API requests simultaneously.
-  const [dashboardResult, historyResult] =
-    await Promise.allSettled([
-      api.post<ApiResponse<EmployeeDashboardData>>(
-        "/dashboard/employee",
-        { date: "" },
-        { signal: controller.signal }
-      ),
-
-      api.post<ApiResponse<AttendanceHistoryRecord[]>>(
-        "/attendance/history",
-        {
-          user_id: "",
-          date: "",
-        },
-        { signal: controller.signal }
-      ),
-    ]);
-
-  // Dashboard data is essential.
-  if (dashboardResult.status === "rejected") {
-    throw dashboardResult.reason;
-  }
-
-  const payload = dashboardResult.value.data.data;
-
-  let attendance =
-    payload?.todaysAttendance ??
-    EMPTY_DATA.todaysAttendance;
-
-  const leaveBalance =
-    payload?.leaveBalance ??
-    EMPTY_DATA.leaveBalance;
-
-  const leaveRequestSummary =
-    payload?.leaveRequestSummary ??
-    EMPTY_DATA.leaveRequestSummary;
-
-  let workingHours = EMPTY_DATA.workingHours;
-
-  // Process attendance history independently.
-  if (historyResult.status === "fulfilled") {
-    const allHistory = historyResult.value.data.data;
-
-    if (Array.isArray(allHistory)) {
-      const user = getLoggedInUser();
-
-      const myEmployeeId =
-        user?.userId ?? user?.employeeId;
-
-      const myEmail = user?.email?.toLowerCase();
-
-      const myHistory = allHistory
-        .filter((record) => {
-          const matchesId =
-            Boolean(myEmployeeId) &&
-            record.employeeId === myEmployeeId;
-
-          const matchesEmail =
-            Boolean(myEmail) &&
-            record.email?.toLowerCase() === myEmail;
-
-          return matchesId || matchesEmail;
-        })
-        .sort((a, b) =>
-          b.day.localeCompare(a.day)
+  const loadDashboard = async () => {
+    try {
+      const response =
+        await api.post<ApiResponse<EmployeeDashboardApiData>>(
+          "/dashboard/employee",
+          { date: "" },
+          { signal: controller.signal }
         );
 
-      const todayRecord = myHistory.find(
-        (record) => record.day === getTodayDateString()
-      );
+      const payload = response.data.data;
 
-      attendance = {
-        ...attendance,
-        isCheckedIn: Boolean(
-          todayRecord?.checkInTime &&
-          !todayRecord.checkOutTime
-        ),
-        isCheckedOut: Boolean(todayRecord?.checkOutTime),
-      };
+      if (!payload) {
+        throw new Error("Dashboard data is unavailable");
+      }
 
-      workingHours = computeWorkingHours(
-        myHistory,
+      const attendance =
+        payload.todayAttendance ??
+        EMPTY_DATA.todaysAttendance;
+
+      const attendanceHistory =
+        Array.isArray(payload.attendanceHistory)
+          ? [...payload.attendanceHistory].sort(
+              (a, b) => b.day.localeCompare(a.day)
+            )
+          : [];
+
+      const workingHours = computeWorkingHours(
+        attendanceHistory,
         attendance
       );
 
       if (!cancelled) {
-        setHistory(myHistory);
-      }
-    } else {
-      workingHours = {
-        today: safeNumber(
-          attendance.currentWorkingSeconds ??
-            attendance.totalWorkingSeconds
-        ),
-        thisMonth: safeNumber(
-          payload?.workingHours?.thisMonth
-        ),
-        averagePerDay: safeNumber(
-          payload?.workingHours?.averagePerDay
-        ),
-      };
-    }
-  } else {
-    console.error(
-      "Attendance history error:",
-      historyResult.reason
-    );
-  
-
-    // Preserve dashboard-provided fallback values.
-    workingHours = {
-      today: safeNumber(
-        attendance.currentWorkingSeconds ??
-          attendance.totalWorkingSeconds
-      ),
-      thisMonth: safeNumber(
-        payload?.workingHours?.thisMonth
-      ),
-      averagePerDay: safeNumber(
-        payload?.workingHours?.averagePerDay
-      ),
-    };
-  }
-
-  
-      if (!cancelled) {
-        hasLoadedData = true;
+        setHistory(attendanceHistory);
 
         setData({
           workingHours,
-          leaveBalance,
-          leaveRequestSummary,
+          leaveBalance:
+            payload.leaveBalance ??
+            EMPTY_DATA.leaveBalance,
+
+          leaveRequestSummary:
+            payload.leaveRequestSummary ??
+            EMPTY_DATA.leaveRequestSummary,
+
           todaysAttendance: attendance,
         });
 
         setError("");
       }
+
     } catch (err) {
-      console.error("Employee dashboard error:", err);
-
       if (!cancelled) {
-        setError(
-          backgroundRefresh && hasLoadedData
-            ? "Dashboard refresh failed. Showing the last loaded data."
-            : getDashboardErrorMessage(err)
-        );
+        console.error("Employee dashboard error:", err);
+        setError(getDashboardErrorMessage(err));
       }
-    } finally {
-      requestInProgress = false;
+
     }
+  };
 
-    };
+  void loadDashboard();
 
-    
-    // Fetch dashboard data only once when the page mounts
-    void loadDashboard();
+  return () => {
+    cancelled = true;
+    controller.abort();
+  };
 
-    // Cancel state updates when the page unmounts
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-
-
-  }, []);
+}, []);
 
   /* ================= EXTRACT DATA ================= */
 
@@ -1064,7 +961,7 @@ try {
 
             <span className="emp-stat-mini-icon">
 
-              <AssignmentTurnedInRounded />
+              {/* <AssignmentTurnedInRounded /> */}
 
             </span>
 
@@ -1243,7 +1140,7 @@ try {
 
               <div className="emp-empty-icon">
 
-                <AssignmentTurnedInRounded />
+                <AssignmentTurnedInOutlined />
 
               </div>
 

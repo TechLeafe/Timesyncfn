@@ -542,6 +542,8 @@ export default function CompanyCalendar() {
     useState<MonthlyAchievement | null>(null);
   const [monthlyAchievementLoading, setMonthlyAchievementLoading] =
     useState(false);
+  const [monthlyAchievementLoaded, setMonthlyAchievementLoaded] =
+  useState(false);
   const [monthlyAchievementError, setMonthlyAchievementError] =
     useState("");
 
@@ -767,58 +769,54 @@ export default function CompanyCalendar() {
        void loadCalendar();
     }, [loadCalendar]);
    
+  // STEP 2: Reset achievement when month changes
+useEffect(() => {
+  setMonthlyAchievement(null);
+  setMonthlyAchievementLoaded(false);
+  setMonthlyAchievementError("");
+  setShowAchievementCard(false);
+}, [visibleMonth]);
 
-  useEffect(() => {
-    let cancelled = false;
+// STEP 3: Fetch achievement only when required
+const loadMonthlyAchievement = useCallback(async () => {
+  if (monthlyAchievementLoaded) return true;
 
-    const loadMonthlyAchievement = async () => {
-      setMonthlyAchievementLoading(true);
-      setMonthlyAchievementError("");
-      setMonthlyAchievement(null);
+  setMonthlyAchievementLoading(true);
+  setMonthlyAchievementError("");
 
-      try {
-        const response = await api.get<{
-          success: boolean;
-          message?: string;
-          data: MonthlyAchievement | null;
-        }>("/monthly-achievement", {
-          params: {
-            month: visibleMonth.getMonth() + 1,
-            year: visibleMonth.getFullYear(),
-          },
-        });
+  try {
+    const response = await api.get<{
+      success: boolean;
+      message?: string;
+      data: MonthlyAchievement | null;
+    }>("/monthly-achievement", {
+      params: {
+        month: visibleMonth.getMonth() + 1,
+        year: visibleMonth.getFullYear(),
+      },
+    });
 
-        if (response.data.success === false) {
-          throw new Error(
-            response.data.message || "Unable to load achievement"
-          );
-        }
+    if (response.data.success === false) {
+      throw new Error(
+        response.data.message || "Unable to load achievement."
+      );
+    }
 
-        if (!cancelled) {
-          setMonthlyAchievement(response.data.data ?? null);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setMonthlyAchievementError(
-            errorText(
-              error,
-              "Unable to load monthly achievement."
-            )
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setMonthlyAchievementLoading(false);
-        }
-      }
-    };
+    setMonthlyAchievement(response.data.data ?? null);
+    setMonthlyAchievementLoaded(true);
 
-    void loadMonthlyAchievement();
+    return true;
+  } catch (error) {
+    setMonthlyAchievementError(
+      errorText(error, "Unable to load monthly achievement.")
+    );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [visibleMonth]);
+    return false;
+  } finally {
+    setMonthlyAchievementLoading(false);
+  }
+}, [visibleMonth, monthlyAchievementLoaded]);
+
 
   const holidayByDay = useMemo(() => {
 

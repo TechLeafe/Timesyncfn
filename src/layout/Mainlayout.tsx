@@ -126,6 +126,7 @@ const MainLayout = () => {
   const isMobile = useMediaQuery("(max-width:899.98px)");
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   /* ==========================================
      EMPLOYEE SUPPORT POPUP STATE
@@ -165,7 +166,11 @@ const MainLayout = () => {
   const showDiwaliBanner = false;
 
   return (
-    <Box className="app-main-layout app-main-layout-birthday-footer">
+    <Box 
+       className={`app-main-layout app-main-layout-birthday-footer ${  
+        !isMobile && sidebarCollapsed ? "sidebar-is-collapsed" : ""
+       }`}
+      >
       <ScrollRestoration />
 
       {/* ======================================
@@ -175,8 +180,12 @@ const MainLayout = () => {
       <Sidebar
         mobileOpen={mobileOpen}
         isMobile={isMobile}
+        isCollapsed={!isMobile && sidebarCollapsed}
         onClose={() => setMobileOpen(false)}
         onOpenSupport={handleOpenSupport}
+        onToggleCollapse={() =>
+          setSidebarCollapsed((prev) => !prev)
+        }
       />
 
       {/* ======================================

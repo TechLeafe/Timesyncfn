@@ -60,6 +60,7 @@ interface AttendanceRecord {
   employeeId?: string;
   user_id?: string;
   email?: string;
+  day?: string;
   checkInTime?: string | null;
   checkOutTime?: string | null;
   totalWorkingSeconds?: number | null;
@@ -255,135 +256,115 @@ const EmployeeCheckInOut = () => {
 
   /* ================= FETCH STATUS ================= */
 
-  const fetchStatus = useCallback(async () => {
-    setLoading(true);
-    setError("");
+const fetchStatus = useCallback(async () => {
+  setLoading(true);
+  setError("");
 
-    try {
-      /*
-       * Preserve the existing API contract.
-       * This endpoint should ultimately return
-       * only the authenticated user's permitted data.
-       */
-      const response = await api.post(
-        "/attendance/daily",
-        {
-          user_id: "",
-          date: "",
-        }
-      );
+  try {
+    const response = await api.get("/attendance/my-status");
 
-      const payload =
-        response.data?.data ?? response.data;
+    const record: AttendanceRecord | null =
+      response.data?.data ?? null;
 
-      if (!Array.isArray(payload)) {
-        throw new Error("Invalid attendance response.");
-      }
-
-      const records = payload as AttendanceRecord[];
-      const user = getStoredUser();
-
-      const myId =
-        user?.userId || user?.employeeId;
-
-      const myEmail = user?.email?.toLowerCase();
-
-      if (!myId && !myEmail) {
-        throw new Error(
-          "Your employee identity is unavailable. Please sign in again."
-        );
-      }
-
-      const record = records.find((entry) => {
-        const idMatches =
-          Boolean(myId) &&
-          (entry.employeeId === myId ||
-            entry.user_id === myId);
-
-        const emailMatches =
-          Boolean(myEmail) &&
-          entry.email?.toLowerCase() === myEmail
-
-        return idMatches || emailMatches;
-      });
-
-      const inTime = record?.checkInTime
-        ? new Date(record.checkInTime)
-        : null;
-
-      const outTime = record?.checkOutTime
-        ? new Date(record.checkOutTime)
-        : null;
-
-      const validIn =
-        inTime && !Number.isNaN(inTime.getTime())
-          ? inTime
-          : null;
-
-      const validOut =
-        outTime && !Number.isNaN(outTime.getTime())
-          ? outTime
-          : null;
-      const activeSession = record?.sessions?.find(
-        (session) => !session.checkOutTime
-      );
-      const activeInValue = record?.activeCheckInTime
-        || activeSession?.checkInTime
-        || (!validOut ? record?.checkInTime : null);
-      const activeInTime = activeInValue
-        ? new Date(activeInValue)
-        : null;
-
-      setCheckInTime(validIn);
-      setActiveCheckInTime(
-        activeInTime && !Number.isNaN(activeInTime.getTime())
-          ? activeInTime
-          : null
-      );
-      setCheckOutTime(validOut);
-      setAccumulatedSeconds(
-        Math.max(0, record?.totalWorkingSeconds ?? 0)
-      );
-      setAttendanceStatus(
-        validIn && !validOut
-          ? "In Progress"
-          : record?.attendanceStatus ?? null
-      );
-      setElapsedSeconds(
-        Math.max(0, record?.totalWorkingSeconds ?? 0)
-      );
-
-      if (validOut) {
-        setStatus("checked-out");
-      } else if (validIn) {
-        setStatus("checked-in");
-      } else {
-        setStatus("not-checked-in");
-      }
-
-      return true;
-    } catch (err) {
-      setError(
-        getApiError(
-          err,
-          err instanceof Error
-            ? err.message
-            : "Unable to load attendance status."
-        )
-      );
-
-      setStatus("unknown");
+    // No attendance record means the employee has not checked in today.
+    if (!record) {
       setCheckInTime(null);
       setActiveCheckInTime(null);
       setCheckOutTime(null);
       setAccumulatedSeconds(0);
       setElapsedSeconds(0);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      setAttendanceStatus(null);
+      setStatus("not-checked-in");
 
+      return true;
+    }
+
+    const inTime = record.checkInTime
+      ? new Date(record.checkInTime)
+      : null;
+
+    const outTime = record.checkOutTime
+      ? new Date(record.checkOutTime)
+      : null;
+
+    const validIn =
+      inTime && !Number.isNaN(inTime.getTime())
+        ? inTime
+        : null;
+
+    const validOut =
+      outTime && !Number.isNaN(outTime.getTime())
+        ? outTime
+        : null;
+
+    // Preserve multiple check-in session support.
+    const activeSession = record.sessions?.find(
+      (session) => !session.checkOutTime
+    );
+
+    const activeInValue =
+      record.activeCheckInTime ||
+      activeSession?.checkInTime ||
+      (!validOut ? record.checkInTime : null);
+
+    const activeInTime = activeInValue
+      ? new Date(activeInValue)
+      : null;
+
+    const validActiveInTime =
+      activeInTime &&
+      !Number.isNaN(activeInTime.getTime())
+        ? activeInTime
+        : null;
+
+    const totalSeconds = Math.max(
+      0,
+      record.totalWorkingSeconds ?? 0
+    );
+
+    setCheckInTime(validIn);
+    setActiveCheckInTime(validActiveInTime);
+    setCheckOutTime(validOut);
+    setAccumulatedSeconds(totalSeconds);
+    setElapsedSeconds(totalSeconds);
+
+    setAttendanceStatus(
+      validIn && !validOut
+        ? "In Progress"
+        : record.attendanceStatus ?? null
+    );
+
+    if (validOut) {
+      setStatus("checked-out");
+    } else if (validActiveInTime || validIn) {
+      setStatus("checked-in");
+    } else {
+      setStatus("not-checked-in");
+    }
+
+    return true;
+  } catch (err) {
+    setError(
+      getApiError(
+        err,
+        err instanceof Error
+          ? err.message
+          : "Unable to load attendance status."
+      )
+    );
+
+    setStatus("unknown");
+    setCheckInTime(null);
+    setActiveCheckInTime(null);
+    setCheckOutTime(null);
+    setAccumulatedSeconds(0);
+    setElapsedSeconds(0);
+
+    return false;
+  } finally {
+    setLoading(false);
+  }
+}, []);
   /* ================= INITIAL LOAD ================= */
 
   useEffect(() => {

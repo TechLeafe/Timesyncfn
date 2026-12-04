@@ -50,6 +50,7 @@ interface HRDashboardData {
   employeeStatistics: EmployeeStatistics;
   attendanceStatistics: AttendanceStatistics;
   leaveStatistics: LeaveStatistics;
+  todayAttendance: DailyAttendanceRecord[];
 }
 
 interface DailyAttendanceRecord {
@@ -228,7 +229,6 @@ function HRDashboard() {
     useState<LoadState>("loading");
 
   const [dashboardError, setDashboardError] = useState("");
-  const [attendanceError, setAttendanceError] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
 
   const refresh = useCallback(() => {
@@ -237,108 +237,75 @@ function HRDashboard() {
 
   /* ================= FETCH APIS ================= */
 
-  useEffect(() => {
-    let cancelled = false;
+  
+useEffect(() => {
+  let cancelled = false;
 
-    const loadAll = async () => {
-      setDashboardState("loading");
-      setAttendanceState("loading");
-      setDashboardError("");
-      setAttendanceError("");
+  const loadAll = async () => {
+    setDashboardState("loading");
+    setAttendanceState("loading");
+    setDashboardError("");
 
-      const [dashboardResult, dailyResult] =
-        await Promise.allSettled([
-          api.post<ApiResponse<HRDashboardData>>(
-            "/dashboard/admin",
-            { date: "" }
-          ),
-
-          api.post<ApiResponse<DailyAttendanceRecord[]>>(
-            "/attendance/daily",
-            { user_id: "", date: "" }
-          ),
-        ]);
+    try {
+      const response = await api.post<
+        ApiResponse<HRDashboardData>
+      >("/dashboard/admin", { date: "" });
 
       if (cancelled) return;
 
-      /* DASHBOARD RESPONSE */
+      const body = response.data;
+      const payload = body.data;
 
-      if (dashboardResult.status === "fulfilled") {
-        const body = dashboardResult.value.data;
-        const payload = body.data;
+      if (
+        body.success !== false &&
+        payload?.employeeStatistics &&
+        payload?.attendanceStatistics &&
+        payload?.leaveStatistics &&
+        Array.isArray(payload?.todayAttendance)
+      ) {
+        setDashboard(payload);
+        setTodaysAttendance(payload.todayAttendance);
 
-        if (
-          body.success !== false &&
-          payload?.employeeStatistics &&
-          payload?.attendanceStatistics &&
-          payload?.leaveStatistics
-        ) {
-          setDashboard(payload);
-          setDashboardState("success");
-        } else {
-          setDashboard(null);
-          setDashboardState("error");
-          setDashboardError(
-            body.message || "Invalid dashboard response."
-          );
-        }
+        setDashboardState("success");
+        setAttendanceState("success");
       } else {
-        console.error(
-          "HR Dashboard API Error:",
-          dashboardResult.reason
-        );
-
         setDashboard(null);
-        setDashboardState("error");
-        setDashboardError(
-          getApiError(
-            dashboardResult.reason,
-            "Unable to load dashboard data."
-          )
-        );
-      }
-
-      /* DAILY ATTENDANCE RESPONSE */
-
-      if (dailyResult.status === "fulfilled") {
-        const body = dailyResult.value.data;
-
-        if (
-          body.success !== false &&
-          Array.isArray(body.data)
-        ) {
-          setTodaysAttendance(body.data);
-          setAttendanceState("success");
-        } else {
-          setTodaysAttendance(null);
-          setAttendanceState("error");
-          setAttendanceError(
-            body.message || "Invalid attendance response."
-          );
-        }
-      } else {
-        console.error(
-          "Daily Attendance API Error:",
-          dailyResult.reason
-        );
-
         setTodaysAttendance(null);
+
+        setDashboardState("error");
         setAttendanceState("error");
-        setAttendanceError(
-          getApiError(
-            dailyResult.reason,
-            "Unable to load attendance records."
-          )
+
+        setDashboardError(
+          body.message || "Invalid dashboard response."
         );
       }
-    };
+    } catch (error) {
+      if (cancelled) return;
 
-    void loadAll();
+      console.error("HR Dashboard API Error:", error);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshCount]);
+      setDashboard(null);
+      setTodaysAttendance(null);
+
+      setDashboardState("error");
+      setAttendanceState("error");
+
+      setDashboardError(
+        getApiError(
+          error,
+          "Unable to load dashboard data."
+        )
+      );
+    }
+  };
+
+  void loadAll();
+
+  return () => {
+    cancelled = true;
+  };
+}, [refreshCount]);
+
 
   /* ================= DASHBOARD DATA ================= */
 
@@ -548,22 +515,7 @@ const [hrName] = useState(getHRName);
           {dashboardError}
         </Alert>
       )}
-
-      {attendanceError && (
-        <Alert
-          severity="warning"
-          sx={{ mb: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={refresh}>
-              Retry
-            </Button>
-          }
-        >
-          {attendanceError}
-        </Alert>
-      )}
       
-
       {/* STAT CARDS */}
 
       <Box className="admin-dashboard__stats hr-dashboard-stats">
