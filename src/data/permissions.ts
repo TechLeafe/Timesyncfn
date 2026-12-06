@@ -41,3 +41,4 @@ export const permissions = {
     delete: [HR, ADMIN],
   },
 };
+ 
