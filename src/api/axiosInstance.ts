@@ -28,18 +28,19 @@ axiosInstance.interceptors.request.use(
     return Promise.reject(error);
   },
 );
-
+// test comment
 axiosInstance.interceptors.response.use(
   (response) => {
     stopGlobalLoading();
     return response;
   },
+
   (error) => {
     stopGlobalLoading();
 
     if (error.response) {
       const { status, data } = error.response;
-
+console.log("Error Response:", status, data);
       if (status === 401) {
         console.warn(
           "Unauthorized / Token Expired:",
