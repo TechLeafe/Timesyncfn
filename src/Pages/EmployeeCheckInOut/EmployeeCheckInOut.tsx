@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -54,6 +53,7 @@ interface StoredUser {
   team?: string;
   reportingManager?: string;
   location?: string;
+  userType?: number | string;
 }
 
 interface AttendanceRecord {
@@ -106,11 +106,7 @@ const getStoredUser = (): StoredUser | null => {
 
     const parsed: unknown = JSON.parse(stored);
 
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      Array.isArray(parsed)
-    ) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return null;
     }
 
@@ -125,8 +121,7 @@ const initialUser = getStoredUser();
 const makeEmployee = (user: StoredUser | null): Employee => ({
   name: user?.name || "Employee",
   designation: user?.designation || "Employee",
-  employeeId:
-    user?.employeeId || user?.userId || "-",
+  employeeId: user?.employeeId || user?.userId || "-",
   team: user?.team || "-",
   department: user?.department || "-",
   email: user?.email || "-",
@@ -141,23 +136,15 @@ const formatTimer = (seconds: number): string => {
   const minutes = Math.floor((total % 3600) / 60);
   const secs = total % 60;
 
-  return [
-    hours,
-    minutes,
-    secs,
-  ]
+  return [hours, minutes, secs]
     .map((value) => String(value).padStart(2, "0"))
     .join(":");
 };
 
-const formatClockTime = (
-  value: string | Date | null
-): string => {
+const formatClockTime = (value: string | Date | null): string => {
   if (!value) return "--";
 
-  const date = value instanceof Date
-    ? value
-    : new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
 
   if (Number.isNaN(date.getTime())) return "--";
 
@@ -181,15 +168,8 @@ const getMinutesInIndia = (date: Date): number => {
   return value("hour") * 60 + value("minute");
 };
 
-const getApiError = (
-  error: unknown,
-  fallback: string
-): string => {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+const getApiError = (error: unknown, fallback: string): string => {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
         response?: {
@@ -206,165 +186,156 @@ const getApiError = (
   return fallback;
 };
 
+const getDashboardRoute = (userType?: number | string) => {
+  switch (Number(userType)) {
+    case 1:
+      return "/admindashboard";
+
+    case 2:
+      return "/hrdashboard";
+
+    case 3:
+      return "/employeedashboard";
+
+    default:
+      return "/login";
+  }
+};
+
 const EmployeeCheckInOut = () => {
   const navigate = useNavigate();
   const [mobileRestricted] = useState(() => isMobileDevice());
-  const [employee, setEmployee] = useState<Employee>(
-    () => makeEmployee(initialUser)
+  const [employee, setEmployee] = useState<Employee>(() =>
+    makeEmployee(initialUser),
   );
 
-  const [status, setStatus] =
-    useState<AttendanceStatus>("unknown");
+  const [status, setStatus] = useState<AttendanceStatus>("unknown");
 
-  const [checkInTime, setCheckInTime] =
-    useState<Date | null>(null);
+  const [checkInTime, setCheckInTime] = useState<Date | null>(null);
 
-  const [activeCheckInTime, setActiveCheckInTime] =
-    useState<Date | null>(null);
+  const [activeCheckInTime, setActiveCheckInTime] = useState<Date | null>(null);
 
-  const [checkOutTime, setCheckOutTime] =
-    useState<Date | null>(null);
+  const [checkOutTime, setCheckOutTime] = useState<Date | null>(null);
 
-  const [elapsedSeconds, setElapsedSeconds] =
-    useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const [accumulatedSeconds, setAccumulatedSeconds] =
-    useState(0);
+  const [accumulatedSeconds, setAccumulatedSeconds] = useState(0);
 
-  const [attendanceStatus, setAttendanceStatus] =
-    useState<string | null>(null);
+  const [attendanceStatus, setAttendanceStatus] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const [toast, setToast] =
-    useState<ToastMessage | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const isCheckedIn = status === "checked-in";
   const isCheckedOut = status === "checked-out";
 
-  const todayLabel = new Date().toLocaleDateString(
-    "en-IN",
-    {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }
-  );
+  const todayLabel = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   /* ================= FETCH STATUS ================= */
 
-const fetchStatus = useCallback(async () => {
-  setLoading(true);
-  setError("");
+  const fetchStatus = useCallback(async () => {
+    setLoading(true);
+    setError("");
 
-  try {
-    const response = await api.get("/attendance/my-status");
+    try {
+      const response = await api.get("/attendance/my-status");
 
-    const record: AttendanceRecord | null =
-      response.data?.data ?? null;
+      const record: AttendanceRecord | null = response.data?.data ?? null;
 
-    // No attendance record means the employee has not checked in today.
-    if (!record) {
+      // No attendance record means the employee has not checked in today.
+      if (!record) {
+        setCheckInTime(null);
+        setActiveCheckInTime(null);
+        setCheckOutTime(null);
+        setAccumulatedSeconds(0);
+        setElapsedSeconds(0);
+        setAttendanceStatus(null);
+        setStatus("not-checked-in");
+
+        return true;
+      }
+
+      const inTime = record.checkInTime ? new Date(record.checkInTime) : null;
+
+      const outTime = record.checkOutTime
+        ? new Date(record.checkOutTime)
+        : null;
+
+      const validIn = inTime && !Number.isNaN(inTime.getTime()) ? inTime : null;
+
+      const validOut =
+        outTime && !Number.isNaN(outTime.getTime()) ? outTime : null;
+
+      // Preserve multiple check-in session support.
+      const activeSession = record.sessions?.find(
+        (session) => !session.checkOutTime,
+      );
+
+      const activeInValue =
+        record.activeCheckInTime ||
+        activeSession?.checkInTime ||
+        (!validOut ? record.checkInTime : null);
+
+      const activeInTime = activeInValue ? new Date(activeInValue) : null;
+
+      const validActiveInTime =
+        activeInTime && !Number.isNaN(activeInTime.getTime())
+          ? activeInTime
+          : null;
+
+      const totalSeconds = Math.max(0, record.totalWorkingSeconds ?? 0);
+
+      setCheckInTime(validIn);
+      setActiveCheckInTime(validActiveInTime);
+      setCheckOutTime(validOut);
+      setAccumulatedSeconds(totalSeconds);
+      setElapsedSeconds(totalSeconds);
+
+      setAttendanceStatus(
+        validIn && !validOut
+          ? "In Progress"
+          : (record.attendanceStatus ?? null),
+      );
+
+      if (validOut) {
+        setStatus("checked-out");
+      } else if (validActiveInTime || validIn) {
+        setStatus("checked-in");
+      } else {
+        setStatus("not-checked-in");
+      }
+
+      return true;
+    } catch (err) {
+      setError(
+        getApiError(
+          err,
+          err instanceof Error
+            ? err.message
+            : "Unable to load attendance status.",
+        ),
+      );
+
+      setStatus("unknown");
       setCheckInTime(null);
       setActiveCheckInTime(null);
       setCheckOutTime(null);
       setAccumulatedSeconds(0);
       setElapsedSeconds(0);
-      setAttendanceStatus(null);
-      setStatus("not-checked-in");
 
-      return true;
+      return false;
+    } finally {
+      setLoading(false);
     }
-
-    const inTime = record.checkInTime
-      ? new Date(record.checkInTime)
-      : null;
-
-    const outTime = record.checkOutTime
-      ? new Date(record.checkOutTime)
-      : null;
-
-    const validIn =
-      inTime && !Number.isNaN(inTime.getTime())
-        ? inTime
-        : null;
-
-    const validOut =
-      outTime && !Number.isNaN(outTime.getTime())
-        ? outTime
-        : null;
-
-    // Preserve multiple check-in session support.
-    const activeSession = record.sessions?.find(
-      (session) => !session.checkOutTime
-    );
-
-    const activeInValue =
-      record.activeCheckInTime ||
-      activeSession?.checkInTime ||
-      (!validOut ? record.checkInTime : null);
-
-    const activeInTime = activeInValue
-      ? new Date(activeInValue)
-      : null;
-
-    const validActiveInTime =
-      activeInTime &&
-      !Number.isNaN(activeInTime.getTime())
-        ? activeInTime
-        : null;
-
-    const totalSeconds = Math.max(
-      0,
-      record.totalWorkingSeconds ?? 0
-    );
-
-    setCheckInTime(validIn);
-    setActiveCheckInTime(validActiveInTime);
-    setCheckOutTime(validOut);
-    setAccumulatedSeconds(totalSeconds);
-    setElapsedSeconds(totalSeconds);
-
-    setAttendanceStatus(
-      validIn && !validOut
-        ? "In Progress"
-        : record.attendanceStatus ?? null
-    );
-
-    if (validOut) {
-      setStatus("checked-out");
-    } else if (validActiveInTime || validIn) {
-      setStatus("checked-in");
-    } else {
-      setStatus("not-checked-in");
-    }
-
-    return true;
-  } catch (err) {
-    setError(
-      getApiError(
-        err,
-        err instanceof Error
-          ? err.message
-          : "Unable to load attendance status."
-      )
-    );
-
-    setStatus("unknown");
-    setCheckInTime(null);
-    setActiveCheckInTime(null);
-    setCheckOutTime(null);
-    setAccumulatedSeconds(0);
-    setElapsedSeconds(0);
-
-    return false;
-  } finally {
-    setLoading(false);
-  }
-}, []);
+  }, []);
   /* ================= INITIAL LOAD ================= */
 
   useEffect(() => {
@@ -375,38 +346,31 @@ const fetchStatus = useCallback(async () => {
      * only for optional employee-role profile details.
      * HR/Admin may not have access to it.
      */
-    
-const loadProfile = async () => {
-  try {
-    const response = await api.post(
-      "/dashboard/employee",
-      { date: "" }
-    );
 
-    const payload =
-      response.data?.data ?? response.data;
+    const loadProfile = async () => {
+      try {
+        const response = await api.post("/dashboard/employee", { date: "" });
 
-    // The API response contains payload.employee
-    const info = payload?.employee;
+        const payload = response.data?.data ?? response.data;
 
-    if (info) {
-      setEmployee((current) => ({
-        ...current,
-        name: info.name ?? current.name,
-        designation:
-          info.designation ?? current.designation,
-        employeeId:
-          info.employeeId ?? current.employeeId,
-        email: info.email ?? current.email,
-        team: info.team ?? current.team,
-      }));
-    }
-  } catch (error) {
-    console.error("Failed to load employee profile:", error);
-    // Keep profile data from the current login.
-  }
-};
+        // The API response contains payload.employee
+        const info = payload?.employee;
 
+        if (info) {
+          setEmployee((current) => ({
+            ...current,
+            name: info.name ?? current.name,
+            designation: info.designation ?? current.designation,
+            employeeId: info.employeeId ?? current.employeeId,
+            email: info.email ?? current.email,
+            team: info.team ?? current.team,
+          }));
+        }
+      } catch (error) {
+        console.error("Failed to load employee profile:", error);
+        // Keep profile data from the current login.
+      }
+    };
 
     void loadProfile();
   }, [fetchStatus]);
@@ -420,8 +384,7 @@ const loadProfile = async () => {
 
     const updateTimer = () => {
       const seconds = Math.floor(
-        accumulatedSeconds +
-          (Date.now() - activeCheckInTime.getTime()) / 1000
+        accumulatedSeconds + (Date.now() - activeCheckInTime.getTime()) / 1000,
       );
 
       setElapsedSeconds(Math.max(0, seconds));
@@ -429,10 +392,7 @@ const loadProfile = async () => {
 
     updateTimer();
 
-    const interval = window.setInterval(
-      updateTimer,
-      1000
-    );
+    const interval = window.setInterval(updateTimer, 1000);
 
     return () => window.clearInterval(interval);
   }, [isCheckedIn, activeCheckInTime, accumulatedSeconds]);
@@ -444,8 +404,7 @@ const loadProfile = async () => {
     if (
       submitting ||
       loading ||
-      (status !== "not-checked-in" &&
-        status !== "checked-out")
+      (status !== "not-checked-in" && status !== "checked-out")
     ) {
       return;
     }
@@ -455,15 +414,11 @@ const loadProfile = async () => {
 
     try {
       const response = await api.post<AttendanceResponse>(
-        "/attendance/check-in"
+        "/attendance/check-in",
       );
 
-      const payload =
-        response.data?.data ?? response.data;
-      const previousSeconds = Math.max(
-        0,
-        payload?.totalWorkingSeconds ?? 0
-      );
+      const payload = response.data?.data ?? response.data;
+      const previousSeconds = Math.max(0, payload?.totalWorkingSeconds ?? 0);
 
       const returnedTime = payload?.checkInTime
         ? new Date(payload.checkInTime)
@@ -494,13 +449,15 @@ const loadProfile = async () => {
         severity: "success",
         text: "Checked in successfully.",
       });
-      navigate("/employeedashboard", { replace: true });
+      const dashboardRoute = getDashboardRoute(getStoredUser()?.userType);
+
+      navigate(dashboardRoute, { replace: true });
     } catch (err) {
       setToast({
         severity: "error",
         text: getApiError(
           err,
-          "Unable to check in. Please refresh your attendance status."
+          "Unable to check in. Please refresh your attendance status.",
         ),
       });
 
@@ -515,11 +472,7 @@ const loadProfile = async () => {
 
   const handleCheckOut = async () => {
     if (mobileRestricted || isMobileDevice()) return;
-    if (
-      submitting ||
-      loading ||
-      status !== "checked-in"
-    ) {
+    if (submitting || loading || status !== "checked-in") {
       return;
     }
 
@@ -528,21 +481,18 @@ const loadProfile = async () => {
 
     try {
       const response = await api.post<AttendanceResponse>(
-        "/attendance/check-out"
+        "/attendance/check-out",
       );
-      const payload =
-        response.data?.data ?? response.data;
+      const payload = response.data?.data ?? response.data;
       const elapsedWorkingSeconds =
         accumulatedSeconds +
         (activeCheckInTime
-          ? Math.floor(
-              (Date.now() - activeCheckInTime.getTime()) / 1000
-            )
+          ? Math.floor((Date.now() - activeCheckInTime.getTime()) / 1000)
           : 0);
       const totalSeconds = Math.max(
         0,
         payload?.totalWorkingSeconds ?? 0,
-        elapsedWorkingSeconds
+        elapsedWorkingSeconds,
       );
       const returnedCheckOutTime = payload?.checkOutTime
         ? new Date(payload.checkOutTime)
@@ -575,10 +525,7 @@ const loadProfile = async () => {
     } catch (err) {
       setToast({
         severity: "error",
-        text: getApiError(
-          err,
-          "Unable to check out. Please try again."
-        ),
+        text: getApiError(err, "Unable to check out. Please try again."),
       });
 
       await fetchStatus();
@@ -615,9 +562,7 @@ const loadProfile = async () => {
   const actionDisabled =
     loading || submitting || status === "unknown" || mobileRestricted;
 
-  const timerValue = isCheckedIn || isCheckedOut
-    ? elapsedSeconds
-    : 0;
+  const timerValue = isCheckedIn || isCheckedOut ? elapsedSeconds : 0;
   const timerAttendanceStatus = isCheckedIn
     ? "In Progress"
     : attendanceStatus && attendanceStatus !== "Pending"
@@ -687,31 +632,24 @@ const loadProfile = async () => {
       )}
 
       <Box className="employee-attendance-container">
-
         {/* EMPLOYEE CARD */}
 
         <Card className="employee-profile-card">
           <CardContent className="employee-profile-content">
-            <Box className="employee-profile-top-label">
-              MY ATTENDANCE
-            </Box>
+            <Box className="employee-profile-top-label">MY ATTENDANCE</Box>
 
             <Avatar className="employee-profile-avatar">
               {userInitials || "E"}
             </Avatar>
 
-            <Typography className="employee-name">
-              {employee.name}
-            </Typography>
+            <Typography className="employee-name">{employee.name}</Typography>
 
             <Typography className="employee-designation">
               {employee.designation}
             </Typography>
 
             <Box className="employee-profile-status">
-              <span
-                className={`attendance-status-dot ${statusClass}`}
-              />
+              <span className={`attendance-status-dot ${statusClass}`} />
               {statusLabel}
             </Box>
 
@@ -725,22 +663,22 @@ const loadProfile = async () => {
 
               <Box className="employee-session-row">
                 <span>Check In</span>
-                <strong>
-                  {formatClockTime(checkInTime)}
-                </strong>
+                <strong>{formatClockTime(checkInTime)}</strong>
               </Box>
 
               <Box className="employee-session-row">
                 <span>Check Out</span>
-                <strong>
-                  {formatClockTime(checkOutTime)}
-                </strong>
+                <strong>{formatClockTime(checkOutTime)}</strong>
               </Box>
             </Box>
 
             {mobileRestricted && (
-              <Alert severity="warning" sx={{ mt: 2, mb: 1, textAlign: "left" }}>
-                Check In and Check Out are available only on laptops and desktop computers.
+              <Alert
+                severity="warning"
+                sx={{ mt: 2, mb: 1, textAlign: "left" }}
+              >
+                Check In and Check Out are available only on laptops and desktop
+                computers.
               </Alert>
             )}
 
@@ -750,17 +688,10 @@ const loadProfile = async () => {
                 variant="contained"
                 className="check-in-button"
                 disabled={actionDisabled}
-                onClick={
-                  isCheckedIn
-                    ? handleCheckOut
-                    : handleCheckIn
-                }
+                onClick={isCheckedIn ? handleCheckOut : handleCheckIn}
                 startIcon={
                   submitting ? (
-                    <CircularProgress
-                      size={17}
-                      color="inherit"
-                    />
+                    <CircularProgress size={17} color="inherit" />
                   ) : isCheckedIn ? (
                     <LogoutRoundedIcon />
                   ) : (
@@ -778,9 +709,7 @@ const loadProfile = async () => {
 
             <Box className="employee-location">
               <LocationOnOutlinedIcon />
-              <Typography>
-                {employee.location}
-              </Typography>
+              <Typography>{employee.location}</Typography>
             </Box>
           </CardContent>
         </Card>
@@ -788,17 +717,13 @@ const loadProfile = async () => {
         {/* RIGHT COLUMN */}
 
         <Box className="attendance-right-section">
-
           {/* TIMER */}
 
           <Card className="timer-card">
             <CardContent className="timer-card-content">
               <Box className="timer-left">
                 <Box className="timer-heading">
-                  
-                  <Typography>
-                    Total Working Time Today
-                  </Typography>
+                  <Typography>Total Working Time Today</Typography>
                 </Box>
 
                 <Typography className="timer-value">
@@ -813,9 +738,7 @@ const loadProfile = async () => {
 
                 {timerAttendanceStatus && (
                   <Box className="timer-attendance-status" role="status">
-                    <Typography>
-                      {timerAttendanceStatus}
-                    </Typography>
+                    <Typography>{timerAttendanceStatus}</Typography>
                   </Box>
                 )}
               </Box>
@@ -878,7 +801,6 @@ const loadProfile = async () => {
                     icon={<BusinessCenterOutlinedIcon />}
                     label="Team"
                     value={employee.team || "—"}
-                    
                   />
                 </Box>
 
@@ -924,22 +846,14 @@ interface DetailItemProps {
   value: string;
 }
 
-const DetailItem = ({
-  icon,
-  label,
-  value,
-}: DetailItemProps) => (
+const DetailItem = ({ icon, label, value }: DetailItemProps) => (
   <Box className="detail-item">
     <Box className="detail-icon">{icon}</Box>
 
     <Box className="detail-text">
-      <Typography className="detail-label">
-        {label}
-      </Typography>
+      <Typography className="detail-label">{label}</Typography>
 
-      <Typography className="detail-value">
-        {value}
-      </Typography>
+      <Typography className="detail-value">{value}</Typography>
     </Box>
   </Box>
 );

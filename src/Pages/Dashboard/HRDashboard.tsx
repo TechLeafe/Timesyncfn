@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  Alert,
-  Box,
-  Button,
-} from "@mui/material";
+import { Alert, Box, Button } from "@mui/material";
 
 import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import EventBusyRoundedIcon from "@mui/icons-material/EventBusyRounded";
@@ -16,8 +12,8 @@ import type { ReactNode } from "react";
 import ProjectsPieChart from "../../Components/Dashboard/Chart/ProjectsPieChart";
 import TeamAllocationChart from "../../Components/Dashboard/Chart/TeamAllocationChart";
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
-
-
+import CalendarMonthRounded from "@mui/icons-material/CalendarMonthRounded";
+import AccessTimeRounded from "@mui/icons-material/AccessTimeRounded";
 
 import api from "../../api/axiosInstance";
 import "./Dashboard.css";
@@ -47,10 +43,12 @@ interface LeaveStatistics {
 }
 
 interface HRDashboardData {
+  selectedDate?: string;
   employeeStatistics: EmployeeStatistics;
   attendanceStatistics: AttendanceStatistics;
   leaveStatistics: LeaveStatistics;
   todayAttendance: DailyAttendanceRecord[];
+  todaysAttendance: TodaysAttendance;
 }
 
 interface DailyAttendanceRecord {
@@ -69,14 +67,17 @@ interface ApiResponse<T> {
   data?: T;
 }
 
+interface TodaysAttendance {
+  isCheckedIn: boolean;
+  isCheckedOut: boolean;
+  status: string;
+}
+
 type LoadState = "loading" | "success" | "error";
 
 /* ================= HELPERS ================= */
 
-const getApiError = (
-  error: unknown,
-  fallback: string
-): string => {
+const getApiError = (error: unknown, fallback: string): string => {
   if (typeof error === "object" && error !== null) {
     const err = error as {
       code?: string;
@@ -95,10 +96,7 @@ const getApiError = (
       return "You do not have permission to view this data.";
     }
 
-    if (
-      err.code === "ECONNABORTED" ||
-      err.code === "ETIMEDOUT"
-    ) {
+    if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
       return "Server response timed out. Please try again.";
     }
 
@@ -118,9 +116,7 @@ const getApiError = (
 
 const safeCount = (value: unknown): number => {
   const number = Number(value);
-  return Number.isFinite(number)
-    ? Math.max(0, number)
-    : 0;
+  return Number.isFinite(number) ? Math.max(0, number) : 0;
 };
 
 const formatTime = (value?: string | null): string => {
@@ -140,11 +136,7 @@ const formatTime = (value?: string | null): string => {
 };
 
 const formatDuration = (value?: number | null): string => {
-  if (
-    value === null ||
-    value === undefined ||
-    !Number.isFinite(value)
-  ) {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
     return "—";
   }
 
@@ -199,34 +191,53 @@ const cardThemes: Record<string, string> = {
 
 function HRStatCard({ label, value, icon }: HRStatCardProps) {
   return (
-    <div className={`hr-stat-card hr-stat-card--${cardThemes[label] || "green"}`}>
+    <div
+      className={`hr-stat-card hr-stat-card--${cardThemes[label] || "green"}`}
+    >
       <div className="hr-stat-content">
         <span className="hr-stat-label">{label}</span>
         <div className="hr-stat-accent" />
         <h2 className="hr-stat-value">{value}</h2>
       </div>
-      <div className="hr-stat-icon" aria-hidden="true">{icon}</div>
-      <svg className="hr-stat-wave" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 90 C100 90 160 0 300 30 V90 Z" fill="currentColor" opacity="0.15" />
-        <path d="M65 90 C160 90 220 10 300 12 V90 Z" fill="currentColor" opacity="0.35" />
-        <path d="M150 90 C220 70 250 35 300 25 V90 Z" fill="currentColor" opacity="0.85" />
+      <div className="hr-stat-icon" aria-hidden="true">
+        {icon}
+      </div>
+      <svg
+        className="hr-stat-wave"
+        viewBox="0 0 300 90"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 90 C100 90 160 0 300 30 V90 Z"
+          fill="currentColor"
+          opacity="0.15"
+        />
+        <path
+          d="M65 90 C160 90 220 10 300 12 V90 Z"
+          fill="currentColor"
+          opacity="0.35"
+        />
+        <path
+          d="M150 90 C220 70 250 35 300 25 V90 Z"
+          fill="currentColor"
+          opacity="0.85"
+        />
       </svg>
     </div>
   );
 }
 
 function HRDashboard() {
-  const [dashboard, setDashboard] =
-    useState<HRDashboardData | null>(null);
+  const [dashboard, setDashboard] = useState<HRDashboardData | null>(null);
 
-  const [todaysAttendance, setTodaysAttendance] =
-    useState<DailyAttendanceRecord[] | null>(null);
+  const [todaysAttendance, setTodaysAttendance] = useState<
+    DailyAttendanceRecord[] | null
+  >(null);
 
-  const [dashboardState, setDashboardState] =
-    useState<LoadState>("loading");
+  const [dashboardState, setDashboardState] = useState<LoadState>("loading");
 
-  const [attendanceState, setAttendanceState] =
-    useState<LoadState>("loading");
+  const [attendanceState, setAttendanceState] = useState<LoadState>("loading");
 
   const [dashboardError, setDashboardError] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
@@ -237,75 +248,67 @@ function HRDashboard() {
 
   /* ================= FETCH APIS ================= */
 
-  
-useEffect(() => {
-  let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-  const loadAll = async () => {
-    setDashboardState("loading");
-    setAttendanceState("loading");
-    setDashboardError("");
+    const loadAll = async () => {
+      setDashboardState("loading");
+      setAttendanceState("loading");
+      setDashboardError("");
 
-    try {
-      const response = await api.post<
-        ApiResponse<HRDashboardData>
-      >("/dashboard/admin", { date: "" });
+      try {
+        const response = await api.post<ApiResponse<HRDashboardData>>(
+          "/dashboard/admin",
+          { date: "" },
+        );
 
-      if (cancelled) return;
+        if (cancelled) return;
 
-      const body = response.data;
-      const payload = body.data;
+        const body = response.data;
+        const payload = body.data;
 
-      if (
-        body.success !== false &&
-        payload?.employeeStatistics &&
-        payload?.attendanceStatistics &&
-        payload?.leaveStatistics &&
-        Array.isArray(payload?.todayAttendance)
-      ) {
-        setDashboard(payload);
-        setTodaysAttendance(payload.todayAttendance);
+        if (
+          body.success !== false &&
+          payload?.employeeStatistics &&
+          payload?.attendanceStatistics &&
+          payload?.leaveStatistics &&
+          Array.isArray(payload?.todayAttendance)
+        ) {
+          setDashboard(payload);
+          setTodaysAttendance(payload.todayAttendance);
 
-        setDashboardState("success");
-        setAttendanceState("success");
-      } else {
+          setDashboardState("success");
+          setAttendanceState("success");
+        } else {
+          setDashboard(null);
+          setTodaysAttendance(null);
+
+          setDashboardState("error");
+          setAttendanceState("error");
+
+          setDashboardError(body.message || "Invalid dashboard response.");
+        }
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("HR Dashboard API Error:", error);
+
         setDashboard(null);
         setTodaysAttendance(null);
 
         setDashboardState("error");
         setAttendanceState("error");
 
-        setDashboardError(
-          body.message || "Invalid dashboard response."
-        );
+        setDashboardError(getApiError(error, "Unable to load dashboard data."));
       }
-    } catch (error) {
-      if (cancelled) return;
+    };
 
-      console.error("HR Dashboard API Error:", error);
+    void loadAll();
 
-      setDashboard(null);
-      setTodaysAttendance(null);
-
-      setDashboardState("error");
-      setAttendanceState("error");
-
-      setDashboardError(
-        getApiError(
-          error,
-          "Unable to load dashboard data."
-        )
-      );
-    }
-  };
-
-  void loadAll();
-
-  return () => {
-    cancelled = true;
-  };
-}, [refreshCount]);
-
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshCount]);
 
   /* ================= DASHBOARD DATA ================= */
 
@@ -316,21 +319,15 @@ useEffect(() => {
   const isDashboardLoading = dashboardState === "loading";
   const isAttendanceLoading = attendanceState === "loading";
 
-  const isRefreshing =
-    isDashboardLoading || isAttendanceLoading;
+  const isRefreshing = isDashboardLoading || isAttendanceLoading;
 
   const attendanceReady =
-    attendanceState === "success" &&
-    todaysAttendance !== null;
+    attendanceState === "success" && todaysAttendance !== null;
 
-  const dashboardReady =
-    dashboardState === "success" &&
-    dashboard !== null;
+  const dashboardReady = dashboardState === "success" && dashboard !== null;
 
   const presentToday = attendanceReady
-    ? todaysAttendance.filter(
-        (record) => Boolean(record.checkInTime)
-      ).length
+    ? todaysAttendance.filter((record) => Boolean(record.checkInTime)).length
     : null;
 
   const totalEmployees = employeeStats
@@ -361,11 +358,9 @@ useEffect(() => {
         label: "Active employees",
         value: safeCount(employeeStats.activeEmployees),
         icon: <Diversity3RoundedIcon fontSize="small" />,
-        trend: `${safeCount(
-          employeeStats.inactiveEmployees
-        )} inactive`,
+        trend: `${safeCount(employeeStats.inactiveEmployees)} inactive`,
         trendDirection: "neutral",
-      }
+      },
     );
   }
 
@@ -388,9 +383,7 @@ useEffect(() => {
         label: "Absent today",
         value: safeCount(attendanceStats.absent),
         icon: <EventBusyRoundedIcon fontSize="small" />,
-        trend: `${safeCount(
-          attendanceStats.onLeave
-        )} on leave`,
+        trend: `${safeCount(attendanceStats.onLeave)} on leave`,
         trendDirection: "down",
       },
       {
@@ -401,41 +394,36 @@ useEffect(() => {
           ? `${safeCount(leaveStats.pending)} pending requests`
           : "Leave overview",
         trendDirection: "neutral",
-      }
+      },
     );
   }
 
   /* ================= CHART DATA ================= */
 
   const ATTENDANCE_DISTRIBUTION = [
-  {
-    label: "Present",
-    color: "#16A34A",
-    value:
-      presentToday ??
-      safeCount(
-        attendanceStats?.presentToday ??
-        attendanceStats?.present
-      ),
-  },
-  {
-    label: "Absent",
-    color: "#EF4444",
-    value: safeCount(attendanceStats?.absent),
-  },
-  {
-    label: "On leave",
-    color: "#F59E0B",
-    value: safeCount(attendanceStats?.onLeave),
-  },
-  {
-    label: "Not checked in",
-    color: "#3B82F6",
-    value:
-      notCheckedIn ??
-      safeCount(attendanceStats?.notCheckedIn),
-  },
-];
+    {
+      label: "Present",
+      color: "#16A34A",
+      value:
+        presentToday ??
+        safeCount(attendanceStats?.presentToday ?? attendanceStats?.present),
+    },
+    {
+      label: "Absent",
+      color: "#EF4444",
+      value: safeCount(attendanceStats?.absent),
+    },
+    {
+      label: "On leave",
+      color: "#F59E0B",
+      value: safeCount(attendanceStats?.onLeave),
+    },
+    {
+      label: "Not checked in",
+      color: "#3B82F6",
+      value: notCheckedIn ?? safeCount(attendanceStats?.notCheckedIn),
+    },
+  ];
 
   const LEAVE_REQUESTS_BY_STATUS = [
     {
@@ -457,11 +445,11 @@ useEffect(() => {
   const [now] = useState(() => new Date());
 
   const greeting =
-   now.getHours() < 12
-     ? "Good Morning ☀️"
-     : now.getHours() < 17
-       ? "Good Afternoon ☀️"
-       : "Good Evening ✨";
+    now.getHours() < 12
+      ? "Good Morning ☀️"
+      : now.getHours() < 17
+        ? "Good Afternoon ☀️"
+        : "Good Evening ✨";
 
   const getHRName = () => {
     try {
@@ -470,34 +458,63 @@ useEffect(() => {
 
       const user = JSON.parse(raw);
       return user.name || user.fullName || "HR";
-   } catch {
-    return "HR";
-  }
-};
+    } catch {
+      return "HR";
+    }
+  };
 
-const [hrName] = useState(getHRName); 
+  const [hrName] = useState(getHRName);
+
+  // HR's own attendance status
+  const hrAttendanceStatus = dashboard?.todaysAttendance
+    ? dashboard.todaysAttendance.isCheckedOut
+      ? "Checked Out"
+      : dashboard.todaysAttendance.isCheckedIn
+        ? "Checked In"
+        : "Not Checked In"
+    : "Not Checked In";
+
+  // Today's date
+  const currentDate = dashboard?.selectedDate
+    ? new Date(`${dashboard.selectedDate}T00:00:00`)
+    : new Date();
+
+  const todayDate = currentDate.toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
   return (
     <Box component="main" className="admin-dashboard__main">
-
       {/* HR WELCOME BANNER */}
-
-       <section className="emp-welcome hr-welcome">
-         <div className="emp-welcome-content">
-          <span className="emp-welcome-tag">
-            {greeting}
-          </span>
+      <section className="emp-welcome hr-welcome">
+        <div className="emp-welcome-content">
+          <span className="emp-welcome-tag">{greeting}</span>
 
           <h2>Welcome back, {hrName}!</h2>
 
           <DailyInspiration />
-         </div>
+        </div>
 
-        <div
-           className="emp-welcome-decoration"
-           aria-hidden="true"
-        >
-       <EventAvailableRounded />
-       </div>
+        {/* DATE AND ATTENDANCE CARD */}
+        <div className="emp-welcome-date">
+          <div className="emp-welcome-date-row">
+            <CalendarMonthRounded />
+            <span>{todayDate}</span>
+          </div>
+
+          <div className="emp-welcome-date-row">
+            <AccessTimeRounded />
+            <span>{hrAttendanceStatus}</span>
+          </div>
+        </div>
+
+        {/* CALENDAR DECORATION */}
+        <div className="emp-welcome-decoration" aria-hidden="true">
+          <EventAvailableRounded />
+        </div>
       </section>
 
       {/* API ERROR MESSAGES */}
@@ -515,7 +532,7 @@ const [hrName] = useState(getHRName);
           {dashboardError}
         </Alert>
       )}
-      
+
       {/* STAT CARDS */}
 
       <Box className="admin-dashboard__stats hr-dashboard-stats">
@@ -523,13 +540,11 @@ const [hrName] = useState(getHRName);
           <Box
             sx={{
               width: "100%",
-               minHeight: 80
+              minHeight: 80,
             }}
           />
         ) : STATS.length > 0 ? (
-          STATS.map((stat) => (
-            <HRStatCard key={stat.label} {...stat} />
-          ))
+          STATS.map((stat) => <HRStatCard key={stat.label} {...stat} />)
         ) : (
           <Alert severity="info" sx={{ width: "100%" }}>
             Dashboard statistics are unavailable.
@@ -559,7 +574,7 @@ const [hrName] = useState(getHRName);
             </Box>
           </>
         ) : isDashboardLoading ? (
-          <Box sx={{ minHeight: 80 }}/>
+          <Box sx={{ minHeight: 80 }} />
         ) : (
           <Alert severity="info">
             Charts are unavailable until dashboard data loads.
@@ -570,9 +585,7 @@ const [hrName] = useState(getHRName);
       {/* TODAY'S CHECK-INS */}
 
       <Box className="admin-dashboard__table-card">
-        <Box className="admin-dashboard__table-title">
-          Today's Check-ins
-        </Box>
+        <Box className="admin-dashboard__table-title">Today's Check-ins</Box>
 
         <Box className="admin-dashboard__table-wrapper">
           <table className="admin-dashboard__table">
@@ -591,7 +604,7 @@ const [hrName] = useState(getHRName);
               {isAttendanceLoading ? (
                 <tr>
                   <td colSpan={6} className="admin-dashboard__empty-row">
-                       Loading attendance...
+                    Loading attendance...
                   </td>
                 </tr>
               ) : !attendanceReady ? (
@@ -611,19 +624,12 @@ const [hrName] = useState(getHRName);
                   const status = attendanceStatus(record);
 
                   return (
-                    <tr
-                      key={
-                        record._id ??
-                        `${record.employeeId}-${index}`
-                      }
-                    >
+                    <tr key={record._id ?? `${record.employeeId}-${index}`}>
                       <td data-label="Employee ID">
                         {record.employeeId || "—"}
                       </td>
 
-                      <td data-label="Email">
-                        {record.email || "—"}
-                      </td>
+                      <td data-label="Email">{record.email || "—"}</td>
 
                       <td data-label="Check-in">
                         {formatTime(record.checkInTime)}
@@ -640,7 +646,7 @@ const [hrName] = useState(getHRName);
                       <td data-label="Status">
                         <span
                           className={`admin-dashboard__status-pill ${statusPillClass(
-                            status
+                            status,
                           )}`}
                         >
                           {status}

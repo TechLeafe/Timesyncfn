@@ -239,7 +239,7 @@
 
 .admin-checkinout__stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -321,6 +321,12 @@
   --stat-bg: #F3E1E8;
   --stat-color: #98536C;
   --stat-edge: #E8C8D5;
+}
+
+.admin-checkinout__stat-card.admin-checkinout__stat--orange {
+  --stat-bg: #F8EBDD;
+  --stat-color: #A66B2C;
+  --stat-edge: #EBD5B8;
 }
 
 /* ==========================================

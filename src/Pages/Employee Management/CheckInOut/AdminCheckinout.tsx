@@ -1,4 +1,3 @@
-
 import {
   memo,
   useCallback,
@@ -32,7 +31,7 @@ import {
   Typography,
 } from "@mui/material";
 
-// import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
@@ -700,28 +699,31 @@ function AdminCheckinout() {
   ========================================= */
 
   const dailySummary = useMemo(() => {
-    const checkedIn = dailyRecords.filter(
-      (record) =>
-        attendanceStatus(record) === "Checked In"
-    ).length;
+  const checkedIn = dailyRecords.filter(
+    (record) => attendanceStatus(record) === "Checked In"
+  ).length;
 
-    const checkedOut = dailyRecords.filter(
-      (record) =>
-        attendanceStatus(record) === "Checked Out"
-    ).length;
+  const checkedOut = dailyRecords.filter(
+    (record) => attendanceStatus(record) === "Checked Out"
+  ).length;
 
-    const notCheckedIn = dailyRecords.filter(
-      (record) =>
-        attendanceStatus(record) === "Not Checked In"
-    ).length;
+  const notCheckedIn = dailyRecords.filter(
+    (record) => attendanceStatus(record) === "Not Checked In"
+  ).length;
 
-    return {
-      total: dailyRecords.length,
-      checkedIn,
-      checkedOut,
-      notCheckedIn,
-    };
-  }, [dailyRecords]);
+  const notCheckedOut = dailyRecords.filter(
+    (record) =>
+      Boolean(record.checkInTime) && !record.checkOutTime
+  ).length;
+
+  return {
+    total: dailyRecords.length,
+    checkedIn,
+    checkedOut,
+    notCheckedIn,
+    notCheckedOut,
+  };
+}, [dailyRecords]);
 
   /* =========================================
      PAGE
@@ -832,6 +834,18 @@ function AdminCheckinout() {
           icon={<EventBusyOutlinedIcon />}
           tone="amber"
         />
+        
+        <StatCard
+          label="Not Checked Out"
+          value={
+            dailyLoading || dailyError
+            ? null
+            : dailySummary.notCheckedOut
+          }
+          icon={<AccessTimeOutlinedIcon />}
+          tone="orange"
+        />
+
       </Box>
 
       {/* PREVIOUS DAY ATTENDANCE APPROVAL */}
@@ -1293,7 +1307,7 @@ function StatCard({
   label: string;
   value: number | null;
   icon: ReactNode;
-  tone: "green" | "blue" | "purple" | "amber";
+  tone: "green" | "blue" | "purple" | "amber" | "orange";
 }) {
   return (
     <Paper

@@ -2,8 +2,8 @@
 import { startGlobalLoading, stopGlobalLoading } from "./globalLoader";
 
 const axiosInstance = axios.create({
-  //baseURL: "http://localhost:5000/api/",
-  baseURL: "https://time-sync-backend-4452.onrender.com/api/",
+  baseURL: "http://localhost:5000/api/",
+  //baseURL: "https://time-sync-backend-4452.onrender.com/api/",
   headers: {
     "Content-Type": "application/json",
   },
@@ -40,7 +40,7 @@ axiosInstance.interceptors.response.use(
 
     if (error.response) {
       const { status, data } = error.response;
-console.log("Error Response:", status, data);
+      console.log("Error Response:", status, data);
       if (status === 401) {
         console.warn(
           "Unauthorized / Token Expired:",

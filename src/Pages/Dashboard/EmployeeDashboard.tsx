@@ -261,7 +261,7 @@ const getBirthdayInitials = (name: string) =>
     .map((word) => word.charAt(0).toUpperCase())
     .join("");
 const EmployeeDashboard = () => {
-  const [showAllBirthdays, setShowAllBirthdays] = useState(false);
+  //const [showAllBirthdays, setShowAllBirthdays] = useState(false);
   const [birthdayPage, setBirthdayPage] = useState(0);
   const [upcomingBirthdays, setUpcomingBirthdays] = useState<
     UpcomingBirthday[]
@@ -312,9 +312,7 @@ const EmployeeDashboard = () => {
   const totalBirthdayPages = Math.ceil(
     upcomingBirthdays.length / birthdaysPerPage,
   );
-  const currentBirthdayPage = showAllBirthdays
-    ? Math.min(birthdayPage, Math.max(0, totalBirthdayPages - 1))
-    : 0;
+  const currentBirthdayPage = Math.min(birthdayPage, Math.max(0, totalBirthdayPages - 1));
   const visibleBirthdays = upcomingBirthdays.slice(
     currentBirthdayPage * birthdaysPerPage,
     (currentBirthdayPage + 1) * birthdaysPerPage,
@@ -711,6 +709,7 @@ const EmployeeDashboard = () => {
                 <h3>Upcoming Birthdays</h3>
                 <p>Let's wish them a happy birthday!</p>
               </div>
+              {/*
               {upcomingBirthdays.length > 3 && (
                 <button
                   type="button"
@@ -724,7 +723,9 @@ const EmployeeDashboard = () => {
                   {showAllBirthdays ? "Show Less" : "View All"}
                 </button>
               )}
+              */}
             </div>
+            <div className="emp-birthday-divider" aria-hidden="true" />
             <div className="emp-birthday-list">
               {birthdayLoading ? (
                 <p className="emp-birthday-note">Loading birthdays...</p>
@@ -758,8 +759,7 @@ const EmployeeDashboard = () => {
                 ))
               )}
             </div>
-            {showAllBirthdays &&
-              !birthdayLoading &&
+            {!birthdayLoading &&
               !birthdayError &&
               totalBirthdayPages > 1 && (
                 <div className="emp-birthday-pagination">
