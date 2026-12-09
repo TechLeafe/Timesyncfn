@@ -7,7 +7,7 @@ const axiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 60_000,
+  timeout: 60000,
 });
 
 axiosInstance.interceptors.request.use(

@@ -1,15 +1,8 @@
-
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-} from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 
 import api from "../../api/axiosInstance";
 import { isMobileDevice } from "../../utils/deviceDetection";
@@ -95,15 +88,9 @@ export function Login() {
       sessionDate: getTodayDate(),
     };
 
-    localStorage.setItem(
-      "employeeLoginSession",
-      JSON.stringify(session)
-    );
+    localStorage.setItem("employeeLoginSession", JSON.stringify(session));
 
-    localStorage.setItem(
-      "loggedInUser",
-      JSON.stringify(user)
-    );
+    localStorage.setItem("loggedInUser", JSON.stringify(user));
   };
 
   // ROLE-BASED NAVIGATION
@@ -134,15 +121,13 @@ export function Login() {
 
   // LOGIN SUBMISSION
   const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>,
   ): Promise<void> => {
     event.preventDefault();
 
     // BLOCK MOBILE LOGIN
     if (isMobileDevice()) {
-      setLoginError(
-        "Login is allowed only on laptop or desktop."
-      );
+      setLoginError("Login is allowed only on laptop or desktop.");
       return;
     }
 
@@ -157,9 +142,7 @@ export function Login() {
     if (!cleanEmail) {
       setEmailError("Email is required");
       valid = false;
-    } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
-    ) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setEmailError("Enter a valid email address");
       valid = false;
     }
@@ -186,15 +169,13 @@ export function Login() {
         },
         {
           timeout: 60_000,
-        }
+        },
       );
 
       const result = response.data;
 
       if (!result.success) {
-        throw new Error(
-          result.message || "Login failed"
-        );
+        throw new Error(result.message || "Login failed");
       }
 
       // GET TOKEN AND EMPLOYEE DATA
@@ -202,9 +183,7 @@ export function Login() {
       const backendUser = result.data?.employee;
 
       if (!token) {
-        throw new Error(
-          "Authentication token not found"
-        );
+        throw new Error("Authentication token not found");
       }
 
       if (!backendUser) {
@@ -212,15 +191,9 @@ export function Login() {
       }
 
       // CHECK ROLE
-      const userType = Number(
-        backendUser.userType
-      );
+      const userType = Number(backendUser.userType);
 
-      if (
-        userType !== 1 &&
-        userType !== 2 &&
-        userType !== 3
-      ) {
+      if (userType !== 1 && userType !== 2 && userType !== 3) {
         throw new Error("Invalid user role");
       }
 
@@ -228,9 +201,7 @@ export function Login() {
 
       // CHECK USER ID
       const userId =
-        backendUser.employeeId ||
-        backendUser.user_id ||
-        backendUser._id;
+        backendUser.employeeId || backendUser.user_id || backendUser._id;
 
       if (!userId) {
         throw new Error("Employee ID not found");
@@ -258,20 +229,18 @@ export function Login() {
       if (axios.isAxiosError(error)) {
         if (!error.response) {
           setLoginError(
-            "Cannot connect to backend server. Please check that it is running."
+            "We're having trouble connecting right now. Please try again in a few moments.",
           );
         } else {
           setLoginError(
             error.response.data?.message ||
-              "Login failed. Please check your credentials."
+              "Login failed. Please check your credentials.",
           );
         }
       } else if (error instanceof Error) {
         setLoginError(error.message);
       } else {
-        setLoginError(
-          "Unable to login. Please try again."
-        );
+        setLoginError("Unable to login. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -303,19 +272,13 @@ export function Login() {
         <div className="login-container">
           {/* COMPANY LOGO */}
           <div className="login-logo">
-            <img
-              src="/hrms logo.png"
-              alt="Tech Leafe Technologies"
-            />
+            <img src="/hrms logo.png" alt="Tech Leafe Technologies" />
           </div>
 
           {/* LOGIN HEADING */}
           <div className="login-heading">
             <h1>Enter Workspace</h1>
-            <p>
-              Enter your email and password to
-              continue.
-            </p>
+            <p>Enter your email and password to continue.</p>
           </div>
 
           {/* TOP LOGIN WARNING / ERROR */}
@@ -324,34 +287,22 @@ export function Login() {
               className="login-error-message login-global-error"
               role="alert"
             >
-              {loginError ||
-                "Login is allowed only on laptop or desktop."}
+              {loginError || "Login is allowed only on laptop or desktop."}
             </div>
           )}
 
           {/* LOGIN FORM */}
-          <form
-            className="login-form"
-            onSubmit={handleSubmit}
-            noValidate
-          >
+          <form className="login-form" onSubmit={handleSubmit} noValidate>
             {/* EMAIL */}
             <div className="login-form-group">
-              <label htmlFor="email">
-                Email ID
-              </label>
+              <label htmlFor="email">Email ID</label>
 
               <div
                 className={`login-input-box ${
-                  emailError
-                    ? "login-input-error"
-                    : ""
+                  emailError ? "login-input-error" : ""
                 }`}
               >
-                <Mail
-                  size={20}
-                  className="login-input-icon"
-                />
+                <Mail size={20} className="login-input-icon" />
 
                 <input
                   id="email"
@@ -370,10 +321,7 @@ export function Login() {
               </div>
 
               {emailError && (
-                <span
-                  className="login-error-message"
-                  role="alert"
-                >
+                <span className="login-error-message" role="alert">
                   {emailError}
                 </span>
               )}
@@ -381,30 +329,19 @@ export function Login() {
 
             {/* PASSWORD */}
             <div className="login-form-group">
-              <label htmlFor="password">
-                Password
-              </label>
+              <label htmlFor="password">Password</label>
 
               <div
                 className={`login-input-box ${
-                  passwordError
-                    ? "login-input-error"
-                    : ""
+                  passwordError ? "login-input-error" : ""
                 }`}
               >
-                <LockKeyhole
-                  size={20}
-                  className="login-input-icon"
-                />
+                <LockKeyhole size={20} className="login-input-icon" />
 
                 <input
                   id="password"
                   name="password"
-                  type={
-                    showPassword
-                      ? "text"
-                      : "password"
-                  }
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   value={password}
@@ -419,30 +356,15 @@ export function Login() {
                 <button
                   type="button"
                   className="login-eye-button"
-                  onClick={() =>
-                    setShowPassword(
-                      (current) => !current
-                    )
-                  }
-                  aria-label={
-                    showPassword
-                      ? "Hide password"
-                      : "Show password"
-                  }
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? (
-                    <EyeOff size={20} />
-                  ) : (
-                    <Eye size={20} />
-                  )}
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
 
               {passwordError && (
-                <span
-                  className="login-error-message"
-                  role="alert"
-                >
+                <span className="login-error-message" role="alert">
                   {passwordError}
                 </span>
               )}
@@ -454,13 +376,9 @@ export function Login() {
               className="login-submit-button"
               disabled={loading || isMobile}
             >
-              <span>
-                {loading ? "Logging in..." : "Login"}
-              </span>
+              <span>{loading ? "Logging in..." : "Login"}</span>
 
-              {!loading && !isMobile && (
-                <ArrowRight size={21} />
-              )}
+              {!loading && !isMobile && <ArrowRight size={21} />}
             </button>
           </form>
 
