@@ -21,6 +21,8 @@ import api from "../../api/axiosInstance";
 import "./Dashboard.css";
 import "./EmployeeDashboard.css";
 
+import BirthdayCelebration from "../../Components/BirthdayCelebration/BirthdayCelebration";
+
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
 /* ================= TYPES ================= */
 interface LeaveDetails {
@@ -260,8 +262,21 @@ const getBirthdayInitials = (name: string) =>
     .slice(0, 2)
     .map((word) => word.charAt(0).toUpperCase())
     .join("");
+
 const EmployeeDashboard = () => {
-  //const [showAllBirthdays, setShowAllBirthdays] = useState(false);
+  const [showBirthdayAfterCheckIn, setShowBirthdayAfterCheckIn] =
+    useState(false);
+
+  useEffect(() => {
+    const checkInTriggered = sessionStorage.getItem(
+      "birthday-celebration-checkin",
+    );
+
+    if (checkInTriggered === "true") {
+      sessionStorage.removeItem("birthday-celebration-checkin");
+      setShowBirthdayAfterCheckIn(true);
+    }
+  }, []);
   const [birthdayPage, setBirthdayPage] = useState(0);
   const [upcomingBirthdays, setUpcomingBirthdays] = useState<
     UpcomingBirthday[]
@@ -312,7 +327,10 @@ const EmployeeDashboard = () => {
   const totalBirthdayPages = Math.ceil(
     upcomingBirthdays.length / birthdaysPerPage,
   );
-  const currentBirthdayPage = Math.min(birthdayPage, Math.max(0, totalBirthdayPages - 1));
+  const currentBirthdayPage = Math.min(
+    birthdayPage,
+    Math.max(0, totalBirthdayPages - 1),
+  );
   const visibleBirthdays = upcomingBirthdays.slice(
     currentBirthdayPage * birthdaysPerPage,
     (currentBirthdayPage + 1) * birthdaysPerPage,
@@ -457,6 +475,24 @@ const EmployeeDashboard = () => {
     : todaysAttendance.isCheckedIn
       ? "Checked In"
       : "Not Checked In";
+
+  // ================= BIRTHDAY CELEBRATION =================
+
+  // TEMPORARY LOCAL TEST MODE
+  // Change to false after completing the local test.
+
+  const birthdayTestMode = true;
+
+  const todayBirthday = upcomingBirthdays.find((birthday) => birthday.isToday);
+
+  const birthdayName = birthdayTestMode
+    ? "Raja"
+    : (todayBirthday?.employeeName ?? "");
+
+  const birthdayPhoto = birthdayTestMode
+    ? `${import.meta.env.BASE_URL}raja.png`
+    : undefined;
+
   const currentDate = new Date();
   const todayDate = currentDate.toLocaleDateString("en-IN", {
     weekday: "long",
@@ -475,6 +511,16 @@ const EmployeeDashboard = () => {
   /* ================= UI ================= */
   return (
     <main className="emp-premium-dashboard">
+      {/* ================= BIRTHDAY CELEBRATION ================= */}
+
+      <BirthdayCelebration
+        active={Boolean(
+          showBirthdayAfterCheckIn && (birthdayTestMode || todayBirthday),
+        )}
+        birthdayName={birthdayName}
+        birthdayPhoto={birthdayPhoto}
+      />
+
       <section className="emp-dashboard-top">
         <div className="emp-dashboard-main">
           {/* WELCOME SECTION */}
@@ -759,40 +805,35 @@ const EmployeeDashboard = () => {
                 ))
               )}
             </div>
-            {!birthdayLoading &&
-              !birthdayError &&
-              totalBirthdayPages > 1 && (
-                <div className="emp-birthday-pagination">
-                  <button
-                    type="button"
-                    className="emp-birthday-page-btn"
-                    disabled={currentBirthdayPage === 0}
-                    onClick={() =>
-                      setBirthdayPage(Math.max(0, currentBirthdayPage - 1))
-                    }
-                  >
-                    ← Back
-                  </button>
-                  <span className="emp-birthday-page-count" aria-live="polite">
-                    Page {currentBirthdayPage + 1} of {totalBirthdayPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="emp-birthday-page-btn"
-                    disabled={currentBirthdayPage >= totalBirthdayPages - 1}
-                    onClick={() =>
-                      setBirthdayPage(
-                        Math.min(
-                          totalBirthdayPages - 1,
-                          currentBirthdayPage + 1,
-                        ),
-                      )
-                    }
-                  >
-                    Next →
-                  </button>
-                </div>
-              )}
+            {!birthdayLoading && !birthdayError && totalBirthdayPages > 1 && (
+              <div className="emp-birthday-pagination">
+                <button
+                  type="button"
+                  className="emp-birthday-page-btn"
+                  disabled={currentBirthdayPage === 0}
+                  onClick={() =>
+                    setBirthdayPage(Math.max(0, currentBirthdayPage - 1))
+                  }
+                >
+                  ← Back
+                </button>
+                <span className="emp-birthday-page-count" aria-live="polite">
+                  Page {currentBirthdayPage + 1} of {totalBirthdayPages}
+                </span>
+                <button
+                  type="button"
+                  className="emp-birthday-page-btn"
+                  disabled={currentBirthdayPage >= totalBirthdayPages - 1}
+                  onClick={() =>
+                    setBirthdayPage(
+                      Math.min(totalBirthdayPages - 1, currentBirthdayPage + 1),
+                    )
+                  }
+                >
+                  Next →
+                </button>
+              </div>
+            )}
           </div>
         </article>
       </section>

@@ -341,6 +341,12 @@ const EmployeeCheckInOut = () => {
   useEffect(() => {
     void fetchStatus();
 
+    const user = getStoredUser();
+
+    if (Number(user?.userType) !== 3) {
+      return;
+    }
+
     /*
      * The employee dashboard endpoint is used
      * only for optional employee-role profile details.
@@ -444,6 +450,9 @@ const EmployeeCheckInOut = () => {
       setElapsedSeconds(previousSeconds);
       setStatus("checked-in");
       setAttendanceStatus(payload?.attendanceStatus ?? "In Progress");
+
+      // Trigger birthday celebration only after successful Check In
+      sessionStorage.setItem("birthday-celebration-checkin", "true");
 
       setToast({
         severity: "success",
