@@ -96,7 +96,9 @@ type AttendanceCorrectionStatus =
   | "Half-Day Present"
   | "Pending"
   | "Late Present"
-  | "Present Late";
+  | "Present Late"
+  | "Early Departure"
+  | "In Progress";
 
 const ATTENDANCE_CORRECTION_STATUSES: AttendanceCorrectionStatus[] = [
   "Absent",
@@ -105,10 +107,13 @@ const ATTENDANCE_CORRECTION_STATUSES: AttendanceCorrectionStatus[] = [
   "Pending",
   "Late Present",
   "Present Late",
+  "Early Departure",
+  "In Progress",
 ];
 
 const getAllowedCorrectionStatuses = (
-  currentStatus: string
+  currentStatus: string,
+  attendanceDate?: string,
 ): AttendanceCorrectionStatus[] => {
   switch (currentStatus) {
     case "Absent":
@@ -121,7 +126,12 @@ const getAllowedCorrectionStatuses = (
       return ["Present", "Absent"];
     case "Late Present":
     case "Present Late":
+    case "Early Departure":
       return ["Present"];
+    case "In Progress":
+      return attendanceDate && attendanceDate < getTodayDateString()
+        ? ["Present", "Absent"]
+        : [];
     default:
       return [];
   }
@@ -134,9 +144,12 @@ const isAttendanceCorrectionStatus = (
     status as AttendanceCorrectionStatus
   );
 
-const canCorrectAttendance = (status?: string): boolean =>
+const canCorrectAttendance = (
+  status?: string,
+  attendanceDate?: string,
+): boolean =>
   typeof status === "string" &&
-  getAllowedCorrectionStatuses(status).length > 0;
+  getAllowedCorrectionStatuses(status, attendanceDate).length > 0;
 
 interface AttendanceApiResponse {
   success?: boolean;
@@ -184,7 +197,7 @@ const getTodayDateString = (): string => {
 const shouldShowCorrectionAction = (
   record: AttendanceRecord
 ): boolean =>
-  canCorrectAttendance(record.attendanceStatus) ||
+  canCorrectAttendance(record.attendanceStatus, record.day.slice(0, 10)) ||
   record.day.slice(0, 10) < getTodayDateString();
 
 const formatDateTime = (
@@ -396,7 +409,10 @@ function AdminCheckinout() {
     if (currentStatus && isAttendanceCorrectionStatus(currentStatus)) {
       setCorrectionCurrentStatus(currentStatus);
       setCorrectionNewStatus(
-        getAllowedCorrectionStatuses(currentStatus)[0] || ""
+        getAllowedCorrectionStatuses(
+          currentStatus,
+          record.day.slice(0, 10),
+        )[0] || ""
       );
     } else {
       setCorrectionCurrentStatus("");
@@ -440,7 +456,10 @@ function AdminCheckinout() {
           if (currentStatus && isAttendanceCorrectionStatus(currentStatus)) {
             setCorrectionCurrentStatus(currentStatus);
             setCorrectionNewStatus(
-              getAllowedCorrectionStatuses(currentStatus)[0] || ""
+              getAllowedCorrectionStatuses(
+                currentStatus,
+                correctionDate,
+              )[0] || ""
             );
           } else {
             setCorrectionCurrentStatus("");
@@ -493,9 +512,10 @@ function AdminCheckinout() {
       correctionRecord.attendanceStatus !== correctionCurrentStatus ||
       !isAttendanceCorrectionStatus(correctionCurrentStatus) ||
       !isAttendanceCorrectionStatus(correctionNewStatus) ||
-      !getAllowedCorrectionStatuses(correctionCurrentStatus).includes(
-        correctionNewStatus
-      )
+      !getAllowedCorrectionStatuses(
+        correctionCurrentStatus,
+        correctionDate,
+      ).includes(correctionNewStatus)
     ) {
       setCorrectionError(
         "Select a valid employee, attendance date, status, and correction reason."
@@ -1149,7 +1169,10 @@ function AdminCheckinout() {
                 <Alert severity="error">{correctionError}</Alert>
               ) : correctionRecord ? (
                 <>
-                  {canCorrectAttendance(correctionRecord.attendanceStatus) ? (
+                  {canCorrectAttendance(
+                    correctionRecord.attendanceStatus,
+                    correctionRecord.day.slice(0, 10),
+                  ) ? (
                     <>
                       <Box className="admin-checkinout__correction-status-row">
                         <Box className="admin-checkinout__correction-field-row admin-checkinout__correction-status-field">
@@ -1167,7 +1190,10 @@ function AdminCheckinout() {
                               if (isAttendanceCorrectionStatus(status)) {
                                 setCorrectionCurrentStatus(status);
                                 setCorrectionNewStatus(
-                                  getAllowedCorrectionStatuses(status)[0] || ""
+                                  getAllowedCorrectionStatuses(
+                                    status,
+                                    correctionDate,
+                                  )[0] || ""
                                 );
                               }
                             }}
@@ -1197,7 +1223,8 @@ function AdminCheckinout() {
                               if (
                                 isAttendanceCorrectionStatus(status) &&
                                 getAllowedCorrectionStatuses(
-                                  correctionCurrentStatus
+                                  correctionCurrentStatus,
+                                  correctionDate,
                                 ).includes(status)
                               ) {
                                 setCorrectionNewStatus(status);
@@ -1211,7 +1238,8 @@ function AdminCheckinout() {
                                 value={status}
                                 disabled={
                                   !getAllowedCorrectionStatuses(
-                                    correctionCurrentStatus
+                                    correctionCurrentStatus,
+                                    correctionDate,
                                   ).includes(status)
                                 }
                               >
@@ -1259,7 +1287,9 @@ function AdminCheckinout() {
                       severity="info"
                       className="admin-checkinout__correction-alert"
                     >
-                      This attendance status cannot be corrected.
+                      Attendance status "
+                      {correctionRecord.attendanceStatus || "Unknown"}" cannot
+                      be corrected.
                     </Alert>
                   )}
                 </>

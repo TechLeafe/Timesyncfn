@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosInstance";
 import "./DailyInspiration.css";
@@ -19,7 +18,7 @@ interface ApiResponse {
 const categoryDetails = {
   Motivation: {
     icon: "✨",
-    label: "A LITTLE MOTIVATION",
+    label: "TODAY'S SPARK",
   },
   Technology: {
     icon: "💻",
@@ -32,8 +31,7 @@ const categoryDetails = {
 };
 
 const DailyInspiration = () => {
-  const [inspiration, setInspiration] =
-    useState<InspirationData | null>(null);
+  const [inspiration, setInspiration] = useState<InspirationData | null>(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -46,9 +44,8 @@ const DailyInspiration = () => {
         setError(false);
 
         // Assumes axiosInstance baseURL already ends in /api/
-        const response = await axiosInstance.get<ApiResponse>(
-          "daily-inspiration"
-        );
+        const response =
+          await axiosInstance.get<ApiResponse>("daily-inspiration");
 
         if (response.data.success && response.data.data) {
           setInspiration(response.data.data);
@@ -98,7 +95,6 @@ const DailyInspiration = () => {
         </div>
 
         <div className="inspiration-message">
-
           <p>{inspiration.content}</p>
         </div>
 
@@ -108,8 +104,7 @@ const DailyInspiration = () => {
               href="https://zenquotes.io/"
               target="_blank"
               rel="noopener noreferrer"
-            >
-            </a>
+            ></a>
           </div>
         )}
       </div>
