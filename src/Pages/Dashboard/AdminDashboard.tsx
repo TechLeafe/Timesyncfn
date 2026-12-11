@@ -21,6 +21,7 @@ import {
 
 import api from "../../api/axiosInstance";
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
+import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
 
 import "./Dashboard.css";
 import "./EmployeeDashboard.css";
@@ -363,6 +364,7 @@ const attendanceItems = [
 
   return (
     <main className="emp-premium-dashboard admin-employee-match">
+      <BirthdayCheckInCelebration />
 
       {/* WELCOME BANNER */}
 

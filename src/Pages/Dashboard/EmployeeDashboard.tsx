@@ -21,7 +21,7 @@ import api from "../../api/axiosInstance";
 import "./Dashboard.css";
 import "./EmployeeDashboard.css";
 
-import BirthdayCelebration from "../../Components/BirthdayCelebration/BirthdayCelebration";
+import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
 
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
 /* ================= TYPES ================= */
@@ -264,19 +264,6 @@ const getBirthdayInitials = (name: string) =>
     .join("");
 
 const EmployeeDashboard = () => {
-  const [showBirthdayAfterCheckIn, setShowBirthdayAfterCheckIn] =
-    useState(false);
-
-  useEffect(() => {
-    const checkInTriggered = sessionStorage.getItem(
-      "birthday-celebration-checkin",
-    );
-
-    if (checkInTriggered === "true") {
-      sessionStorage.removeItem("birthday-celebration-checkin");
-      setShowBirthdayAfterCheckIn(true);
-    }
-  }, []);
   const [birthdayPage, setBirthdayPage] = useState(0);
   const [upcomingBirthdays, setUpcomingBirthdays] = useState<
     UpcomingBirthday[]
@@ -476,23 +463,6 @@ const EmployeeDashboard = () => {
       ? "Checked In"
       : "Not Checked In";
 
-  // ================= BIRTHDAY CELEBRATION =================
-
-  // TEMPORARY LOCAL TEST MODE
-  // Change to false after completing the local test.
-
-  const birthdayTestMode = true;
-
-  const todayBirthday = upcomingBirthdays.find((birthday) => birthday.isToday);
-
-  const birthdayName = birthdayTestMode
-    ? "Raja"
-    : (todayBirthday?.employeeName ?? "");
-
-  const birthdayPhoto = birthdayTestMode
-    ? `${import.meta.env.BASE_URL}raja.png`
-    : undefined;
-
   const currentDate = new Date();
   const todayDate = currentDate.toLocaleDateString("en-IN", {
     weekday: "long",
@@ -511,15 +481,7 @@ const EmployeeDashboard = () => {
   /* ================= UI ================= */
   return (
     <main className="emp-premium-dashboard">
-      {/* ================= BIRTHDAY CELEBRATION ================= */}
-
-      <BirthdayCelebration
-        active={Boolean(
-          showBirthdayAfterCheckIn && (birthdayTestMode || todayBirthday),
-        )}
-        birthdayName={birthdayName}
-        birthdayPhoto={birthdayPhoto}
-      />
+      <BirthdayCheckInCelebration />
 
       <section className="emp-dashboard-top">
         <div className="emp-dashboard-main">

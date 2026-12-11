@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import ProjectsPieChart from "../../Components/Dashboard/Chart/ProjectsPieChart";
 import TeamAllocationChart from "../../Components/Dashboard/Chart/TeamAllocationChart";
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
+import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
 import CalendarMonthRounded from "@mui/icons-material/CalendarMonthRounded";
 import AccessTimeRounded from "@mui/icons-material/AccessTimeRounded";
 
@@ -488,6 +489,8 @@ function HRDashboard() {
 
   return (
     <Box component="main" className="admin-dashboard__main">
+      <BirthdayCheckInCelebration />
+
       {/* HR WELCOME BANNER */}
       <section className="emp-welcome hr-welcome">
         <div className="emp-welcome-content">
