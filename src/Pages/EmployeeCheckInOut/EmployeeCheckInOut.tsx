@@ -451,8 +451,8 @@ const EmployeeCheckInOut = () => {
       setStatus("checked-in");
       setAttendanceStatus(payload?.attendanceStatus ?? "In Progress");
 
-      // Trigger birthday celebration only after successful Check In
-      sessionStorage.setItem("birthday-celebration-checkin", "true");
+      // Temporarily disabled now that Raja's birthday celebration has ended.
+      // sessionStorage.setItem("birthday-celebration-checkin", "true");
 
       setToast({
         severity: "success",
