@@ -6,8 +6,11 @@ interface InspirationData {
   date: string;
   category: "Motivation" | "Technology" | "Science";
   content: string;
-  author?: string;
+  author?: string | null;
   source?: string;
+  sourceUrl?: string | null;
+  sourceLicense?: string | null;
+  contentOrigin?: "external" | "stored-fallback";
 }
 
 interface ApiResponse {
@@ -34,7 +37,6 @@ const DailyInspiration = () => {
   const [inspiration, setInspiration] = useState<InspirationData | null>(null);
 
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -43,7 +45,6 @@ const DailyInspiration = () => {
         setLoading(true);
         setError(false);
 
-        // Assumes axiosInstance baseURL already ends in /api/
         const response =
           await axiosInstance.get<ApiResponse>("daily-inspiration");
 
@@ -78,6 +79,10 @@ const DailyInspiration = () => {
 
   const details = categoryDetails[inspiration.category];
 
+  if (!details) {
+    return null;
+  }
+
   return (
     <section className="daily-inspiration-card">
       <div className="inspiration-decoration inspiration-decoration-one" />
@@ -87,26 +92,40 @@ const DailyInspiration = () => {
         <div className="inspiration-top">
           <div className="inspiration-category">
             <span className="inspiration-icon">{details.icon}</span>
-
             <span>{details.label}</span>
           </div>
-
-          {/* <span className="inspiration-date">{formattedDate}</span> */}
         </div>
 
         <div className="inspiration-message">
           <p>{inspiration.content}</p>
         </div>
 
-        {inspiration.source === "ZenQuotes" && (
-          <div className="inspiration-attribution">
-            <a
-              href="https://zenquotes.io/"
-              target="_blank"
-              rel="noopener noreferrer"
-            ></a>
-          </div>
+        {inspiration.author && (
+          <div className="inspiration-attribution">— {inspiration.author}</div>
         )}
+
+        {/* {(inspiration.source || inspiration.sourceUrl) && (
+          <div className="inspiration-attribution">
+            {inspiration.source && <span>Source: {inspiration.source}</span>}
+
+            {inspiration.sourceLicense && (
+              <span> · {inspiration.sourceLicense}</span>
+            )}
+
+            {inspiration.sourceUrl && (
+              <>
+                {" · "}
+                <a
+                  href={inspiration.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Read more ↗
+                </a>
+              </>
+            )}
+          </div>
+        )} */}
       </div>
     </section>
   );
