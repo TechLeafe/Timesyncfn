@@ -1,11 +1,4 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -85,10 +78,7 @@ interface AttendanceRecord {
   approvalStatus?: "Pending" | "Approved" | "Rejected";
 }
 
-type AttendanceStatus =
-  | "Checked In"
-  | "Checked Out"
-  | "Not Checked In";
+type AttendanceStatus = "Checked In" | "Checked Out" | "Not Checked In";
 
 type AttendanceCorrectionStatus =
   | "Absent"
@@ -97,7 +87,6 @@ type AttendanceCorrectionStatus =
   | "Pending"
   | "Late Present"
   | "Present Late"
-  | "Early Departure"
   | "In Progress";
 
 const ATTENDANCE_CORRECTION_STATUSES: AttendanceCorrectionStatus[] = [
@@ -107,7 +96,6 @@ const ATTENDANCE_CORRECTION_STATUSES: AttendanceCorrectionStatus[] = [
   "Pending",
   "Late Present",
   "Present Late",
-  "Early Departure",
   "In Progress",
 ];
 
@@ -138,11 +126,9 @@ const getAllowedCorrectionStatuses = (
 };
 
 const isAttendanceCorrectionStatus = (
-  status: string
+  status: string,
 ): status is AttendanceCorrectionStatus =>
-  ATTENDANCE_CORRECTION_STATUSES.includes(
-    status as AttendanceCorrectionStatus
-  );
+  ATTENDANCE_CORRECTION_STATUSES.includes(status as AttendanceCorrectionStatus);
 
 const canCorrectAttendance = (
   status?: string,
@@ -194,15 +180,11 @@ const getTodayDateString = (): string => {
   return `${year}-${month}-${day}`;
 };
 
-const shouldShowCorrectionAction = (
-  record: AttendanceRecord
-): boolean =>
+const shouldShowCorrectionAction = (record: AttendanceRecord): boolean =>
   canCorrectAttendance(record.attendanceStatus, record.day.slice(0, 10)) ||
   record.day.slice(0, 10) < getTodayDateString();
 
-const formatDateTime = (
-  value: string | null
-): string => {
+const formatDateTime = (value: string | null): string => {
   if (!value) return "-";
 
   const date = new Date(value);
@@ -238,9 +220,7 @@ const formatDay = (value: string): string => {
   });
 };
 
-const formatDuration = (
-  totalSeconds: number | null
-): string => {
+const formatDuration = (totalSeconds: number | null): string => {
   if (
     totalSeconds === null ||
     totalSeconds === undefined ||
@@ -257,25 +237,21 @@ const formatDuration = (
 };
 
 const formatPermissionHours = (hours?: number): string =>
-  formatDuration(
-    Number.isFinite(hours) ? Number(hours) * 3600 : null
-  );
+  formatDuration(Number.isFinite(hours) ? Number(hours) * 3600 : null);
 
 const formatPermissionRequests = (
-  requests?: AttendanceRecord["permissionRequests"]
+  requests?: AttendanceRecord["permissionRequests"],
 ): string =>
   requests?.length
     ? requests
         .map(
           (request) =>
-            `${formatPermissionHours(request.totalHours)} ${request.status}`
+            `${formatPermissionHours(request.totalHours)} ${request.status}`,
         )
         .join(", ")
     : "-";
 
-const attendanceStatus = (
-  record: AttendanceRecord
-): AttendanceStatus => {
+const attendanceStatus = (record: AttendanceRecord): AttendanceStatus => {
   if (record.checkInTime && record.checkOutTime) {
     return "Checked Out";
   }
@@ -287,9 +263,7 @@ const attendanceStatus = (
   return "Not Checked In";
 };
 
-const statusPillClass = (
-  status: AttendanceStatus
-): string => {
+const statusPillClass = (status: AttendanceStatus): string => {
   if (status === "Checked Out") {
     return "admin-checkinout__status-pill--out";
   }
@@ -301,15 +275,8 @@ const statusPillClass = (
   return "admin-checkinout__status-pill--none";
 };
 
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
         response?: {
@@ -328,11 +295,9 @@ const getErrorMessage = (
   return error instanceof Error ? error.message : fallback;
 };
 
-const getAttendanceRecords = (
-  response: {
-    data: AttendanceApiResponse | AttendanceRecord[];
-  }
-): AttendanceRecord[] => {
+const getAttendanceRecords = (response: {
+  data: AttendanceApiResponse | AttendanceRecord[];
+}): AttendanceRecord[] => {
   const body = response.data;
 
   if (Array.isArray(body)) {
@@ -340,9 +305,7 @@ const getAttendanceRecords = (
   }
 
   if (body.success === false) {
-    throw new Error(
-      body.message || "Unable to retrieve attendance data."
-    );
+    throw new Error(body.message || "Unable to retrieve attendance data.");
   }
 
   if (!Array.isArray(body.data)) {
@@ -357,17 +320,11 @@ const getAttendanceRecords = (
 ========================================= */
 
 function AdminCheckinout() {
-  const [selectedDate, setSelectedDate] = useState(
-    getTodayDateString
-  );
+  const [selectedDate, setSelectedDate] = useState(getTodayDateString);
 
-  const [dailyRecords, setDailyRecords] = useState<
-    AttendanceRecord[]
-  >([]);
+  const [dailyRecords, setDailyRecords] = useState<AttendanceRecord[]>([]);
 
-  const [historyRecords, setHistoryRecords] = useState<
-    AttendanceRecord[]
-  >([]);
+  const [historyRecords, setHistoryRecords] = useState<AttendanceRecord[]>([]);
 
   const [dailyLoading, setDailyLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -383,10 +340,12 @@ function AdminCheckinout() {
   const [correctionDate, setCorrectionDate] = useState("");
   const [correctionRecord, setCorrectionRecord] =
     useState<AttendanceRecord | null>(null);
-  const [correctionCurrentStatus, setCorrectionCurrentStatus] =
-    useState<AttendanceCorrectionStatus | "">("");
-  const [correctionNewStatus, setCorrectionNewStatus] =
-    useState<AttendanceCorrectionStatus | "">("");
+  const [correctionCurrentStatus, setCorrectionCurrentStatus] = useState<
+    AttendanceCorrectionStatus | ""
+  >("");
+  const [correctionNewStatus, setCorrectionNewStatus] = useState<
+    AttendanceCorrectionStatus | ""
+  >("");
   const [correctionReasonKey, setCorrectionReasonKey] = useState(0);
   const [correctionReasonRequired, setCorrectionReasonRequired] =
     useState(false);
@@ -412,7 +371,7 @@ function AdminCheckinout() {
         getAllowedCorrectionStatuses(
           currentStatus,
           record.day.slice(0, 10),
-        )[0] || ""
+        )[0] || "",
       );
     } else {
       setCorrectionCurrentStatus("");
@@ -444,10 +403,10 @@ function AdminCheckinout() {
           {
             user_id: correctionEmployee.user_id,
             date: correctionDate,
-          }
+          },
         );
         const record = getAttendanceRecords(response).find(
-          (attendance) => attendance.day.slice(0, 10) === correctionDate
+          (attendance) => attendance.day.slice(0, 10) === correctionDate,
         );
 
         if (!cancelled) {
@@ -456,10 +415,8 @@ function AdminCheckinout() {
           if (currentStatus && isAttendanceCorrectionStatus(currentStatus)) {
             setCorrectionCurrentStatus(currentStatus);
             setCorrectionNewStatus(
-              getAllowedCorrectionStatuses(
-                currentStatus,
-                correctionDate,
-              )[0] || ""
+              getAllowedCorrectionStatuses(currentStatus, correctionDate)[0] ||
+                "",
             );
           } else {
             setCorrectionCurrentStatus("");
@@ -467,14 +424,14 @@ function AdminCheckinout() {
           }
           if (!record) {
             setCorrectionError(
-              "No attendance record exists for this employee and date."
+              "No attendance record exists for this employee and date.",
             );
           }
         }
       } catch (error: unknown) {
         if (!cancelled) {
           setCorrectionError(
-            getErrorMessage(error, "Unable to load attendance for this date.")
+            getErrorMessage(error, "Unable to load attendance for this date."),
           );
         }
       } finally {
@@ -518,7 +475,7 @@ function AdminCheckinout() {
       ).includes(correctionNewStatus)
     ) {
       setCorrectionError(
-        "Select a valid employee, attendance date, status, and correction reason."
+        "Select a valid employee, attendance date, status, and correction reason.",
       );
       return;
     }
@@ -535,7 +492,7 @@ function AdminCheckinout() {
           currentStatus: correctionCurrentStatus,
           attendanceStatus: correctionNewStatus,
           reason: cleanReason,
-        }
+        },
       );
       const updatedRecord = response.data?.data;
       if (
@@ -547,7 +504,7 @@ function AdminCheckinout() {
         updatedRecord.attendanceStatus !== correctionNewStatus
       ) {
         throw new Error(
-          response.data?.message || "Unable to save attendance correction."
+          response.data?.message || "Unable to save attendance correction.",
         );
       }
 
@@ -560,8 +517,8 @@ function AdminCheckinout() {
                 ...updatedRecord,
                 attendanceStatus: correctionNewStatus,
               }
-            : record
-        )
+            : record,
+        ),
       );
       setDailyRecords((records) =>
         records.map((record) =>
@@ -572,8 +529,8 @@ function AdminCheckinout() {
                 ...updatedRecord,
                 attendanceStatus: correctionNewStatus,
               }
-            : record
-        )
+            : record,
+        ),
       );
 
       setCorrectionEmployee(null);
@@ -588,7 +545,7 @@ function AdminCheckinout() {
       });
     } catch (error: unknown) {
       setCorrectionError(
-        getErrorMessage(error, "Unable to save attendance correction.")
+        getErrorMessage(error, "Unable to save attendance correction."),
       );
     } finally {
       setCorrectionSaving(false);
@@ -614,12 +571,13 @@ function AdminCheckinout() {
       setDailyError("");
 
       try {
-        const response = await api.post<
-          AttendanceApiResponse
-        >("/attendance/daily", {
-          user_id: "",
-          date: selectedDate,
-        });
+        const response = await api.post<AttendanceApiResponse>(
+          "/attendance/daily",
+          {
+            user_id: "",
+            date: selectedDate,
+          },
+        );
 
         const records = getAttendanceRecords(response);
 
@@ -630,10 +588,7 @@ function AdminCheckinout() {
         if (!cancelled) {
           setDailyRecords([]);
           setDailyError(
-            getErrorMessage(
-              error,
-              "Unable to load daily attendance."
-            )
+            getErrorMessage(error, "Unable to load daily attendance."),
           );
         }
       } finally {
@@ -662,30 +617,25 @@ function AdminCheckinout() {
       setHistoryError("");
 
       try {
-        const response = await api.post<
-          AttendanceApiResponse
-        >("/attendance/history", {
-          user_id: "",
-          date: "",
-        });
+        const response = await api.post<AttendanceApiResponse>(
+          "/attendance/history",
+          {
+            user_id: "",
+            date: "",
+          },
+        );
 
         const records = getAttendanceRecords(response);
 
-        const sortedRecords = [...records].sort(
-          (a, b) => {
-            const dayOrder = (b.day || "").localeCompare(
-              a.day || ""
-            );
+        const sortedRecords = [...records].sort((a, b) => {
+          const dayOrder = (b.day || "").localeCompare(a.day || "");
 
-            if (dayOrder !== 0) {
-              return dayOrder;
-            }
-
-            return (b.checkInTime || "").localeCompare(
-              a.checkInTime || ""
-            );
+          if (dayOrder !== 0) {
+            return dayOrder;
           }
-        );
+
+          return (b.checkInTime || "").localeCompare(a.checkInTime || "");
+        });
 
         if (!cancelled) {
           setHistoryRecords(sortedRecords);
@@ -694,10 +644,7 @@ function AdminCheckinout() {
         if (!cancelled) {
           setHistoryRecords([]);
           setHistoryError(
-            getErrorMessage(
-              error,
-              "Unable to load attendance history."
-            )
+            getErrorMessage(error, "Unable to load attendance history."),
           );
         }
       } finally {
@@ -719,31 +666,30 @@ function AdminCheckinout() {
   ========================================= */
 
   const dailySummary = useMemo(() => {
-  const checkedIn = dailyRecords.filter(
-    (record) => attendanceStatus(record) === "Checked In"
-  ).length;
+    const checkedIn = dailyRecords.filter(
+      (record) => attendanceStatus(record) === "Checked In",
+    ).length;
 
-  const checkedOut = dailyRecords.filter(
-    (record) => attendanceStatus(record) === "Checked Out"
-  ).length;
+    const checkedOut = dailyRecords.filter(
+      (record) => attendanceStatus(record) === "Checked Out",
+    ).length;
 
-  const notCheckedIn = dailyRecords.filter(
-    (record) => attendanceStatus(record) === "Not Checked In"
-  ).length;
+    const notCheckedIn = dailyRecords.filter(
+      (record) => attendanceStatus(record) === "Not Checked In",
+    ).length;
 
-  const notCheckedOut = dailyRecords.filter(
-    (record) =>
-      Boolean(record.checkInTime) && !record.checkOutTime
-  ).length;
+    const notCheckedOut = dailyRecords.filter(
+      (record) => Boolean(record.checkInTime) && !record.checkOutTime,
+    ).length;
 
-  return {
-    total: dailyRecords.length,
-    checkedIn,
-    checkedOut,
-    notCheckedIn,
-    notCheckedOut,
-  };
-}, [dailyRecords]);
+    return {
+      total: dailyRecords.length,
+      checkedIn,
+      checkedOut,
+      notCheckedIn,
+      notCheckedOut,
+    };
+  }, [dailyRecords]);
 
   /* =========================================
      PAGE
@@ -751,7 +697,6 @@ function AdminCheckinout() {
 
   return (
     <Box className="admin-checkinout">
-
       {/* DATE BANNER */}
 
       {/* <Box className="admin-checkinout__date-banner">
@@ -796,9 +741,7 @@ function AdminCheckinout() {
               color="inherit"
               size="small"
               disabled={dailyLoading}
-              onClick={() =>
-                setDailyRefresh((value) => value + 1)
-              }
+              onClick={() => setDailyRefresh((value) => value + 1)}
             >
               Retry
             </Button>
@@ -813,59 +756,38 @@ function AdminCheckinout() {
       <Box className="admin-checkinout__stats">
         <StatCard
           label="Total Records"
-          value={
-            dailyLoading || dailyError
-              ? null
-              : dailySummary.total
-          }
+          value={dailyLoading || dailyError ? null : dailySummary.total}
           icon={<PeopleOutlineOutlinedIcon />}
           tone="green"
         />
 
         <StatCard
           label="Checked In"
-          value={
-            dailyLoading || dailyError
-              ? null
-              : dailySummary.checkedIn
-          }
+          value={dailyLoading || dailyError ? null : dailySummary.checkedIn}
           icon={<LoginOutlinedIcon />}
           tone="blue"
         />
 
         <StatCard
           label="Checked Out"
-          value={
-            dailyLoading || dailyError
-              ? null
-              : dailySummary.checkedOut
-          }
+          value={dailyLoading || dailyError ? null : dailySummary.checkedOut}
           icon={<LogoutOutlinedIcon />}
           tone="purple"
         />
 
         <StatCard
           label="Not Checked In"
-          value={
-            dailyLoading || dailyError
-              ? null
-              : dailySummary.notCheckedIn
-          }
+          value={dailyLoading || dailyError ? null : dailySummary.notCheckedIn}
           icon={<EventBusyOutlinedIcon />}
           tone="amber"
         />
-        
+
         <StatCard
           label="Not Checked Out"
-          value={
-            dailyLoading || dailyError
-            ? null
-            : dailySummary.notCheckedOut
-          }
+          value={dailyLoading || dailyError ? null : dailySummary.notCheckedOut}
           icon={<AccessTimeOutlinedIcon />}
           tone="orange"
         />
-
       </Box>
 
       {/* PREVIOUS DAY ATTENDANCE APPROVAL */}
@@ -1002,16 +924,12 @@ function AdminCheckinout() {
           </Box>
 
           <Box className="admin-checkinout__heading-text">
-            <Typography
-              component="h2"
-              className="admin-checkinout__title"
-            >
+            <Typography component="h2" className="admin-checkinout__title">
               Attendance History
             </Typography>
 
             <Typography className="admin-checkinout__subtitle">
-              Review recorded employee attendance
-              across all available dates.
+              Review recorded employee attendance across all available dates.
             </Typography>
           </Box>
         </Box>
@@ -1021,9 +939,7 @@ function AdminCheckinout() {
           className="admin-checkinout__history-refresh"
           startIcon={<RefreshRoundedIcon />}
           disabled={historyLoading}
-          onClick={() =>
-            setHistoryRefresh((value) => value + 1)
-          }
+          onClick={() => setHistoryRefresh((value) => value + 1)}
         >
           Refresh
         </Button>
@@ -1038,9 +954,7 @@ function AdminCheckinout() {
               color="inherit"
               size="small"
               disabled={historyLoading}
-              onClick={() =>
-                setHistoryRefresh((value) => value + 1)
-              }
+              onClick={() => setHistoryRefresh((value) => value + 1)}
             >
               Retry
             </Button>
@@ -1104,7 +1018,10 @@ function AdminCheckinout() {
               Update attendance status for the selected employee
             </span>
           </span>
-          <span className="admin-checkinout__correction-header-art" aria-hidden="true">
+          <span
+            className="admin-checkinout__correction-header-art"
+            aria-hidden="true"
+          >
             <CalendarMonthOutlinedIcon />
           </span>
           <IconButton
@@ -1130,7 +1047,8 @@ function AdminCheckinout() {
                     Employee
                   </Typography>
                   <Typography className="admin-checkinout__correction-employee-name">
-                    {correctionEmployee.employeeName || correctionEmployee.employeeId}
+                    {correctionEmployee.employeeName ||
+                      correctionEmployee.employeeId}
                   </Typography>
                 </span>
                 <span className="admin-checkinout__correction-employee-id">
@@ -1193,7 +1111,7 @@ function AdminCheckinout() {
                                   getAllowedCorrectionStatuses(
                                     status,
                                     correctionDate,
-                                  )[0] || ""
+                                  )[0] || "",
                                 );
                               }
                             }}
@@ -1310,9 +1228,7 @@ function AdminCheckinout() {
             variant="contained"
             onClick={() => void saveAttendanceCorrection()}
             disabled={
-              correctionSaving ||
-              correctionLoading ||
-              !correctionRecord
+              correctionSaving || correctionLoading || !correctionRecord
             }
           >
             <SaveOutlinedIcon />
@@ -1355,9 +1271,7 @@ function StatCard({
           </Typography>
         </Box>
 
-        <Box className="admin-checkinout__stat-icon">
-          {icon}
-        </Box>
+        <Box className="admin-checkinout__stat-icon">{icon}</Box>
       </Box>
     </Paper>
   );
@@ -1367,18 +1281,12 @@ function StatCard({
    STATUS PILL
 ========================================= */
 
-function StatusPill({
-  record,
-}: {
-  record: AttendanceRecord;
-}) {
+function StatusPill({ record }: { record: AttendanceRecord }) {
   const status = attendanceStatus(record);
 
   return (
     <span
-      className={`admin-checkinout__status-pill ${statusPillClass(
-        status
-      )}`}
+      className={`admin-checkinout__status-pill ${statusPillClass(status)}`}
     >
       <span className="admin-checkinout__status-dot" />
       {status}
@@ -1390,39 +1298,39 @@ function StatusPill({
    ATTENDANCE TABLE / MOBILE CARDS
 ========================================= */
 
-const AttendanceCorrectionReasonField = memo(function AttendanceCorrectionReasonField({
-  onChange,
-  showRequiredError,
-}: {
-  onChange: (reason: string) => void;
-  showRequiredError: boolean;
-}) {
-  const [reason, setReason] = useState("");
-  const isReasonMissing = showRequiredError && !reason.trim();
+const AttendanceCorrectionReasonField = memo(
+  function AttendanceCorrectionReasonField({
+    onChange,
+    showRequiredError,
+  }: {
+    onChange: (reason: string) => void;
+    showRequiredError: boolean;
+  }) {
+    const [reason, setReason] = useState("");
+    const isReasonMissing = showRequiredError && !reason.trim();
 
-  return (
-    <TextField
-      className="admin-checkinout__correction-field admin-checkinout__correction-reason"
-      label="Reason for Attendance Correction"
-      value={reason}
-      onChange={(event) => {
-        setReason(event.target.value);
-        onChange(event.target.value);
-      }}
-      required
-      error={isReasonMissing}
-      multiline
-      minRows={3}
-      fullWidth
-      slotProps={{ htmlInput: { maxLength: 1000 } }}
-      helperText={
-        isReasonMissing
-          ? "Reason is required."
-          : `${reason.length}/1000`
-      }
-    />
-  );
-});
+    return (
+      <TextField
+        className="admin-checkinout__correction-field admin-checkinout__correction-reason"
+        label="Reason for Attendance Correction"
+        value={reason}
+        onChange={(event) => {
+          setReason(event.target.value);
+          onChange(event.target.value);
+        }}
+        required
+        error={isReasonMissing}
+        multiline
+        minRows={3}
+        fullWidth
+        slotProps={{ htmlInput: { maxLength: 1000 } }}
+        helperText={
+          isReasonMissing ? "Reason is required." : `${reason.length}/1000`
+        }
+      />
+    );
+  },
+);
 
 const AttendanceSection = memo(function AttendanceSection({
   title,
@@ -1447,19 +1355,16 @@ const AttendanceSection = memo(function AttendanceSection({
   emptyMessage: string;
   onCorrect?: (record: AttendanceRecord) => void;
 }) {
-  const [filterAnchor, setFilterAnchor] =
-    useState<HTMLElement | null>(null);
-  const [filterField, setFilterField] =
-    useState<AttendanceFilterField>(
-      showDay ? "date" : "employeeId"
-    );
+  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [filterField, setFilterField] = useState<AttendanceFilterField>(
+    showDay ? "date" : "employeeId",
+  );
   const [filterInputKey, setFilterInputKey] = useState(0);
   const filterValueRef = useRef("");
-  const [appliedFilter, setAppliedFilter] =
-    useState<AttendanceFilter>({
-      field: showDay ? "date" : "employeeId",
-      value: "",
-    });
+  const [appliedFilter, setAppliedFilter] = useState<AttendanceFilter>({
+    field: showDay ? "date" : "employeeId",
+    value: "",
+  });
 
   const filterOptions: {
     field: AttendanceFilterField;
@@ -1522,7 +1427,9 @@ const AttendanceSection = memo(function AttendanceSection({
         record.email || "-",
         formatDateTime(record.checkInTime),
         formatDateTime(record.checkOutTime),
-        formatDuration(record.actualWorkingSeconds ?? record.totalWorkingSeconds),
+        formatDuration(
+          record.actualWorkingSeconds ?? record.totalWorkingSeconds,
+        ),
         formatPermissionHours(record.requestedPermissionHours),
         formatPermissionRequests(record.permissionRequests),
         record.permissionStatus || "-",
@@ -1539,12 +1446,13 @@ const AttendanceSection = memo(function AttendanceSection({
 
     downloadExcelFile({
       rows,
-      fileName: showDay
-        ? "attendance-history.xlsx"
-        : "daily-attendance.xlsx",
+      fileName: showDay ? "attendance-history.xlsx" : "daily-attendance.xlsx",
       sheetName: showDay ? "Attendance History" : "Daily Attendance",
       columnWidths: showDay
-        ? [18, 18, 24, 32, 18, 18, 18, 16, 28, 20, 18, 18, 18, 18, 18, 18, 22, 18]
+        ? [
+            18, 18, 24, 32, 18, 18, 18, 16, 28, 20, 18, 18, 18, 18, 18, 18, 22,
+            18,
+          ]
         : [18, 24, 32, 18, 18, 18, 16, 28, 20, 18, 18, 18, 18, 18, 18, 22, 18],
     });
   };
@@ -1565,10 +1473,7 @@ const AttendanceSection = memo(function AttendanceSection({
   };
 
   return (
-    <Paper
-      elevation={0}
-      className="admin-checkinout__section"
-    >
+    <Paper elevation={0} className="admin-checkinout__section">
       <Box className="admin-checkinout__section-heading">
         <Box className="admin-checkinout__section-heading-copy">
           <Typography className="admin-checkinout__section-title">
@@ -1673,30 +1578,23 @@ const AttendanceSection = memo(function AttendanceSection({
           >
             Download
           </Button>
-        {!loading && !error && (
-          <Box className="admin-checkinout__record-count">
-            <FactCheckOutlinedIcon />
-            <span>
-              {filteredRecords.length}{" "}
-              {filteredRecords.length === 1
-                ? "record"
-                : "records"}
-            </span>
-          </Box>
-        )}
+          {!loading && !error && (
+            <Box className="admin-checkinout__record-count">
+              <FactCheckOutlinedIcon />
+              <span>
+                {filteredRecords.length}{" "}
+                {filteredRecords.length === 1 ? "record" : "records"}
+              </span>
+            </Box>
+          )}
         </Box>
       </Box>
 
       {loading ? (
-        <Box 
-            className="admin-checkinout__empty"
-            aria-hidden="true"
-        />
+        <Box className="admin-checkinout__empty" aria-hidden="true" />
       ) : error ? (
         <Box className="admin-checkinout__empty">
-          <Typography>
-            Attendance information is unavailable.
-          </Typography>
+          <Typography>Attendance information is unavailable.</Typography>
         </Box>
       ) : filteredRecords.length === 0 ? (
         <Box className="admin-checkinout__empty">
@@ -1718,9 +1616,7 @@ const AttendanceSection = memo(function AttendanceSection({
             >
               <TableHead>
                 <TableRow>
-                  {showDay && (
-                    <TableCell>Date</TableCell>
-                  )}
+                  {showDay && <TableCell>Date</TableCell>}
                   <TableCell>Employee ID</TableCell>
                   <TableCell>Employee Name</TableCell>
                   <TableCell>Email</TableCell>
@@ -1752,16 +1648,11 @@ const AttendanceSection = memo(function AttendanceSection({
                 {filteredRecords.map((record, index) => (
                   <TableRow
                     key={
-                      record._id ||
-                      `${record.user_id}-${record.day}-${index}`
+                      record._id || `${record.user_id}-${record.day}-${index}`
                     }
                     hover
                   >
-                    {showDay && (
-                      <TableCell>
-                        {formatDay(record.day)}
-                      </TableCell>
-                    )}
+                    {showDay && <TableCell>{formatDay(record.day)}</TableCell>}
 
                     <TableCell className="admin-checkinout__employee-cell">
                       {record.employeeId || "-"}
@@ -1773,20 +1664,15 @@ const AttendanceSection = memo(function AttendanceSection({
                       {record.email || "-"}
                     </TableCell>
 
-                    <TableCell>
-                      {formatDateTime(
-                        record.checkInTime
-                      )}
-                    </TableCell>
+                    <TableCell>{formatDateTime(record.checkInTime)}</TableCell>
+
+                    <TableCell>{formatDateTime(record.checkOutTime)}</TableCell>
 
                     <TableCell>
-                      {formatDateTime(
-                        record.checkOutTime
+                      {formatDuration(
+                        record.actualWorkingSeconds ??
+                          record.totalWorkingSeconds,
                       )}
-                    </TableCell>
-
-                    <TableCell>
-                      {formatDuration(record.actualWorkingSeconds ?? record.totalWorkingSeconds)}
                     </TableCell>
 
                     <TableCell>
@@ -1800,7 +1686,9 @@ const AttendanceSection = memo(function AttendanceSection({
                     <TableCell>{record.permissionStatus || "-"}</TableCell>
 
                     <TableCell>
-                      {formatPermissionHours(record.approvedPermissionRequestedHours)}
+                      {formatPermissionHours(
+                        record.approvedPermissionRequestedHours,
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -1808,11 +1696,15 @@ const AttendanceSection = memo(function AttendanceSection({
                     </TableCell>
 
                     <TableCell>
-                      {formatDuration(record.totalCreditedWorkingSeconds ?? null)}
+                      {formatDuration(
+                        record.totalCreditedWorkingSeconds ?? null,
+                      )}
                     </TableCell>
 
                     <TableCell>
-                      {formatPermissionHours(record.monthlyPermissionAllowanceHours)}
+                      {formatPermissionHours(
+                        record.monthlyPermissionAllowanceHours,
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -1820,7 +1712,9 @@ const AttendanceSection = memo(function AttendanceSection({
                     </TableCell>
 
                     <TableCell>
-                      {formatPermissionHours(record.monthlyPermissionRemainingHours)}
+                      {formatPermissionHours(
+                        record.monthlyPermissionRemainingHours,
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -1851,10 +1745,7 @@ const AttendanceSection = memo(function AttendanceSection({
           <Box className="admin-checkinout__mobile-list">
             {filteredRecords.map((record, index) => (
               <AttendanceMobileCard
-                key={
-                  record._id ||
-                  `${record.user_id}-${record.day}-${index}`
-                }
+                key={record._id || `${record.user_id}-${record.day}-${index}`}
                 record={record}
                 showDay={showDay}
                 onCorrect={onCorrect}
@@ -1891,20 +1782,16 @@ function AttendanceMobileCard({
       : []),
     {
       label: "Check In",
-      value: formatDateTime(
-        record.checkInTime
-      ),
+      value: formatDateTime(record.checkInTime),
     },
     {
       label: "Check Out",
-      value: formatDateTime(
-        record.checkOutTime
-      ),
+      value: formatDateTime(record.checkOutTime),
     },
     {
       label: "Working Hours",
       value: formatDuration(
-        record.actualWorkingSeconds ?? record.totalWorkingSeconds
+        record.actualWorkingSeconds ?? record.totalWorkingSeconds,
       ),
     },
     {
@@ -1950,14 +1837,11 @@ function AttendanceMobileCard({
   ];
 
   return (
-    <Paper
-      elevation={0}
-      className="admin-checkinout__mobile-card"
-    >
+    <Paper elevation={0} className="admin-checkinout__mobile-card">
       <Box className="admin-checkinout__mobile-card-header">
         <Box className="admin-checkinout__mobile-employee">
           <Typography className="admin-checkinout__mobile-employee-id">
-            {record.employeeName || "Employee"} 
+            {record.employeeName || "Employee"}
           </Typography>
 
           <Typography className="admin-checkinout__mobile-email">
@@ -1970,10 +1854,7 @@ function AttendanceMobileCard({
 
       <Box className="admin-checkinout__mobile-grid">
         {fields.map((field) => (
-          <Box
-            key={field.label}
-            className="admin-checkinout__mobile-field"
-          >
+          <Box key={field.label} className="admin-checkinout__mobile-field">
             <Typography className="admin-checkinout__mobile-label">
               {field.label}
             </Typography>
@@ -1984,9 +1865,7 @@ function AttendanceMobileCard({
           </Box>
         ))}
       </Box>
-      {showDay &&
-        onCorrect &&
-        shouldShowCorrectionAction(record) && (
+      {showDay && onCorrect && shouldShowCorrectionAction(record) && (
         <Button
           size="small"
           className="admin-checkinout__edit-button"

@@ -155,19 +155,6 @@ const formatClockTime = (value: string | Date | null): string => {
   });
 };
 
-const getMinutesInIndia = (date: Date): number => {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const value = (type: string) =>
-    Number(parts.find((part) => part.type === type)?.value || 0);
-
-  return value("hour") * 60 + value("minute");
-};
-
 const getApiError = (error: unknown, fallback: string): string => {
   if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
@@ -510,13 +497,13 @@ const EmployeeCheckInOut = () => {
         ? new Date()
         : returnedCheckOutTime;
       let fallbackAttendanceStatus: string | null = null;
-      if (getMinutesInIndia(validCheckOutTime) < 16 * 60 + 30) {
-        fallbackAttendanceStatus = "Early Departure";
-      } else if (totalSeconds >= 9 * 60 * 60) {
+
+      if (totalSeconds >= 9 * 60 * 60) {
         fallbackAttendanceStatus = "Present";
-      } else if (totalSeconds >= 6 * 60 * 60) {
+      } else if (totalSeconds >= 5 * 60 * 60) {
         fallbackAttendanceStatus = "Half-Day Present";
       }
+
       const resolvedAttendanceStatus =
         payload?.attendanceStatus ?? fallbackAttendanceStatus;
 
