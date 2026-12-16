@@ -579,8 +579,7 @@ export default function CompanyCalendar() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [leaveType, setLeaveType] = useState<AttendanceExportLeaveType>("ALL");
-  const [daysMode, setDaysMode] =
-    useState<AttendanceExportDays>("WEEKDAYS_MON_FRI");
+  const [daysMode, setDaysMode] = useState<AttendanceExportDays | "">("");
   const [appliedRange, setAppliedRange] = useState<{
     startDate: string;
     endDate: string;
@@ -1034,6 +1033,10 @@ export default function CompanyCalendar() {
       setFilterError("Start Date cannot be greater than End Date.");
       return;
     }
+    if (!daysMode) {
+      setFilterError("Please select Days.");
+      return;
+    }
 
     setAppliedRange({
       startDate,
@@ -1240,12 +1243,18 @@ export default function CompanyCalendar() {
                       },
                     },
                   }}
-                  renderValue={(selected: AttendanceExportDays) => {
+                  renderValue={(selected) => {
+                    if (!selected) return "Select Days";
+
                     if (selected === "WEEKDAYS_MON_FRI") {
-                      return "Select Days";
+                      return "Weekdays (Mon - Fri)";
                     }
 
-                    return "Weekdays (Mon - Sat)";
+                    if (selected === "WEEKDAYS_MON_SAT") {
+                      return "Weekdays (Mon - Sat)";
+                    }
+
+                    return "Select Days";
                   }}
                   onChange={(event) => {
                     setDaysMode(event.target.value as AttendanceExportDays);

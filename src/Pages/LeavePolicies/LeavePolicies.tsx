@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -56,9 +55,7 @@ type PolicyForm = {
   permissionsPerMonth: string;
 };
 
-type FormErrors = Partial<
-  Record<keyof PolicyForm, string>
->;
+type FormErrors = Partial<Record<keyof PolicyForm, string>>;
 
 type ApiResponse<T> = {
   success?: boolean;
@@ -106,14 +103,10 @@ const numericFields: (keyof PolicyForm)[] = [
    HELPERS
 ========================================= */
 
-export const getBusinessYear = (
-  date = new Date()
-): string => {
+export const getBusinessYear = (date = new Date()): string => {
   const year = date.getFullYear();
 
-  return date.getMonth() >= 3
-    ? `${year}-${year + 1}`
-    : `${year - 1}-${year}`;
+  return date.getMonth() >= 3 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 };
 
 const getUserType = (): number | null => {
@@ -124,11 +117,7 @@ const getUserType = (): number | null => {
 
     const parsed: unknown = JSON.parse(stored);
 
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      !("userType" in parsed)
-    ) {
+    if (!parsed || typeof parsed !== "object" || !("userType" in parsed)) {
       return null;
     }
 
@@ -140,15 +129,8 @@ const getUserType = (): number | null => {
   }
 };
 
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-): string => {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
         response?: {
@@ -162,26 +144,17 @@ const getErrorMessage = (
     }
   }
 
-  return error instanceof Error
-    ? error.message
-    : fallback;
+  return error instanceof Error ? error.message : fallback;
 };
 
-const formatCount = (
-  value: number | null | undefined
-): number => {
+const formatCount = (value: number | null | undefined): number => {
   const result = Number(value ?? 0);
 
-  return Number.isFinite(result)
-    ? Math.max(0, result)
-    : 0;
+  return Number.isFinite(result) ? Math.max(0, result) : 0;
 };
 
-const isEmployeeLeavePolicy = (
-  policy: LeavePolicy
-): boolean =>
-  policy.policyName.trim().toLowerCase() ===
-  EMPLOYEE_POLICY_NAME.toLowerCase();
+const isEmployeeLeavePolicy = (policy: LeavePolicy): boolean =>
+  policy.policyName.trim().toLowerCase() === EMPLOYEE_POLICY_NAME.toLowerCase();
 
 /* =========================================
    COMPONENT
@@ -190,37 +163,31 @@ const isEmployeeLeavePolicy = (
 const LeavePolicies = () => {
   const userType = getUserType();
 
-  const canManage =
-    userType === HR || userType === ADMIN;
+  const canManage = userType === HR || userType === ADMIN;
 
-  const [policies, setPolicies] = useState<
-    LeavePolicy[]
-  >([]);
+  const [policies, setPolicies] = useState<LeavePolicy[]>([]);
 
-  const [selectedPolicy, setSelectedPolicy] =
-    useState<LeavePolicy | null>(null);
+  const [selectedPolicy, setSelectedPolicy] = useState<LeavePolicy | null>(
+    null,
+  );
 
   const [form, setForm] = useState<PolicyForm>({
     ...emptyForm,
   });
 
-  const [fieldErrors, setFieldErrors] =
-    useState<FormErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
 
   const [dialogError, setDialogError] = useState("");
-  const [editingId, setEditingId] =
-    useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const [toast, setToast] =
-    useState<ToastMessage | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [deletingId, setDeletingId] =
-    useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [pendingDeletePolicy, setPendingDeletePolicy] =
     useState<LeavePolicy | null>(null);
@@ -232,88 +199,91 @@ const LeavePolicies = () => {
   const businessYear = getBusinessYear();
   const currentEmployeePolicy = policies.find(
     (policy) =>
-      isEmployeeLeavePolicy(policy) &&
-      policy.businessYear === businessYear
+      isEmployeeLeavePolicy(policy) && policy.businessYear === businessYear,
   );
   const employeePolicy =
-    currentEmployeePolicy ??
-    selectedPolicy ??
-    policies[0] ??
-    null;
-  const displayPolicy =
-    employeePolicy ??
-    { ...DEFAULT_EMPLOYEE_ENTITLEMENTS, businessYear };
+    currentEmployeePolicy ?? selectedPolicy ?? policies[0] ?? null;
+  const displayPolicy = employeePolicy ?? {
+    ...DEFAULT_EMPLOYEE_ENTITLEMENTS,
+    businessYear,
+  };
 
   /* =========================================
      FETCH POLICIES
   ========================================= */
 
-  const loadPolicies = useCallback(
-    async (): Promise<LeavePolicy[] | null> => {
-      setLoading(true);
-      setLoadError("");
+  const loadPolicies = useCallback(async (): Promise<LeavePolicy[] | null> => {
+    setLoading(true);
+    setLoadError("");
 
-      try {
-        const response = await api.post<
-          ApiResponse<LeavePolicy[]>
-        >("/leaves/list", {});
+    try {
+      const response = await api.post<ApiResponse<LeavePolicy[]>>(
+        "/leaves/list",
+        {},
+      );
 
-        if (response.data.success === false) {
-          throw new Error(
-            response.data.message ||
-              "Unable to load leave policies."
-          );
-        }
-
-        const data = response.data.data;
-
-        if (!Array.isArray(data)) {
-          throw new Error(
-            "Invalid leave policy response."
-          );
-        }
-
-        setPolicies(data);
-
-        const currentPolicy = data.find(
-          (policy) =>
-            isEmployeeLeavePolicy(policy) &&
-            policy.businessYear === businessYear
+      if (response.data.success === false) {
+        throw new Error(
+          response.data.message || "Unable to load leave policies.",
         );
-        const latestEmployeePolicy = data.find(
-          isEmployeeLeavePolicy
-        );
-
-        setSelectedPolicy(
-          currentPolicy ??
-            latestEmployeePolicy ??
-            data[0] ??
-            null
-        );
-
-        return data;
-      } catch (error) {
-        setPolicies([]);
-        setSelectedPolicy(null);
-
-        setLoadError(
-          getErrorMessage(
-            error,
-            "Unable to load leave policies."
-          )
-        );
-
-        return null;
-      } finally {
-        setLoading(false);
       }
-    },
-    [businessYear]
-  );
+
+      const data = response.data.data;
+
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid leave policy response.");
+      }
+
+      setPolicies(data);
+
+      const currentPolicy = data.find(
+        (policy) =>
+          isEmployeeLeavePolicy(policy) && policy.businessYear === businessYear,
+      );
+      const latestEmployeePolicy = data.find(isEmployeeLeavePolicy);
+
+      setSelectedPolicy(
+        currentPolicy ?? latestEmployeePolicy ?? data[0] ?? null,
+      );
+
+      return data;
+    } catch (error) {
+      setPolicies([]);
+      setSelectedPolicy(null);
+
+      setLoadError(getErrorMessage(error, "Unable to load leave policies."));
+
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [businessYear]);
 
   useEffect(() => {
     void loadPolicies();
   }, [loadPolicies]);
+
+  /* =========================================
+   CREATE POLICY
+========================================= */
+
+  const openCreate = () => {
+    if (!canManage) return;
+
+    setEditingId(null);
+
+    setForm({
+      policyName: EMPLOYEE_POLICY_NAME,
+      casualLeave: "11",
+      sickLeave: "12",
+      compensatoryOff: "0",
+      permissionsPerMonth: String(MONTHLY_PERMISSION_LIMIT_HOURS),
+    });
+
+    setFieldErrors({});
+    setDialogError("");
+    setDialogOpen(true);
+  };
 
   /* =========================================
      EDIT POLICY
@@ -328,12 +298,8 @@ const LeavePolicies = () => {
       policyName: policy.policyName,
       casualLeave: String(policy.casualLeave),
       sickLeave: String(policy.sickLeave),
-      compensatoryOff: String(
-        policy.compensatoryOff
-      ),
-      permissionsPerMonth: String(
-        MONTHLY_PERMISSION_LIMIT_HOURS
-      ),
+      compensatoryOff: String(policy.compensatoryOff),
+      permissionsPerMonth: String(MONTHLY_PERMISSION_LIMIT_HOURS),
     });
 
     setFieldErrors({});
@@ -357,10 +323,7 @@ const LeavePolicies = () => {
      UPDATE FORM FIELDS
   ========================================= */
 
-  const updateField = (
-    field: keyof PolicyForm,
-    value: string
-  ) => {
+  const updateField = (field: keyof PolicyForm, value: string) => {
     const nextValue = numericFields.includes(field)
       ? value.replace(/[^0-9]/g, "")
       : value;
@@ -386,23 +349,19 @@ const LeavePolicies = () => {
     const errors: FormErrors = {};
 
     if (!form.policyName.trim()) {
-      errors.policyName =
-        "Policy name is required.";
+      errors.policyName = "Policy name is required.";
     }
 
     if (!form.casualLeave.trim()) {
-      errors.casualLeave =
-        "Casual leave days are required.";
+      errors.casualLeave = "Casual leave days are required.";
     }
 
     if (!form.sickLeave.trim()) {
-      errors.sickLeave =
-        "Sick leave days are required.";
+      errors.sickLeave = "Sick leave days are required.";
     }
 
     if (!form.compensatoryOff.trim()) {
-      errors.compensatoryOff =
-        "Compensatory off days are required.";
+      errors.compensatoryOff = "Compensatory off days are required.";
     }
 
     if (!form.permissionsPerMonth.trim()) {
@@ -438,38 +397,34 @@ const LeavePolicies = () => {
       businessYear: getBusinessYear(),
       casualLeave: Number(form.casualLeave),
       sickLeave: Number(form.sickLeave),
-      compensatoryOff: Number(
-        form.compensatoryOff
-      ),
-      permissionsPerMonth: Number(
-        form.permissionsPerMonth
-      ),
+      compensatoryOff: Number(form.compensatoryOff),
+      permissionsPerMonth: Number(form.permissionsPerMonth),
     };
 
     try {
       if (currentEditingId) {
-        const response = await api.post<
-          ApiResponse<LeavePolicy>
-        >("/leaves/update", {
-          _id: currentEditingId,
-          ...payload,
-        });
+        const response = await api.post<ApiResponse<LeavePolicy>>(
+          "/leaves/update",
+          {
+            _id: currentEditingId,
+            ...payload,
+          },
+        );
 
         if (response.data.success === false) {
           throw new Error(
-            response.data.message ||
-              "Unable to update leave policy."
+            response.data.message || "Unable to update leave policy.",
           );
         }
       } else {
-        const response = await api.post<
-          ApiResponse<LeavePolicy>
-        >("/leaves/create", payload);
+        const response = await api.post<ApiResponse<LeavePolicy>>(
+          "/leaves/create",
+          payload,
+        );
 
         if (response.data.success === false) {
           throw new Error(
-            response.data.message ||
-              "Unable to create leave policy."
+            response.data.message || "Unable to create leave policy.",
           );
         }
       }
@@ -479,7 +434,7 @@ const LeavePolicies = () => {
 
       if (!refreshed) {
         throw new Error(
-          "Policy was saved, but the latest details could not be loaded. Please refresh."
+          "Policy was saved, but the latest details could not be loaded. Please refresh.",
         );
       }
 
@@ -493,12 +448,7 @@ const LeavePolicies = () => {
           : "Leave policy created successfully.",
       });
     } catch (error) {
-      setDialogError(
-        getErrorMessage(
-          error,
-          "Unable to save leave policy."
-        )
-      );
+      setDialogError(getErrorMessage(error, "Unable to save leave policy."));
     } finally {
       setSaving(false);
     }
@@ -508,17 +458,13 @@ const LeavePolicies = () => {
      DELETE POLICY
   ========================================= */
 
-  const deletePolicy = async (
-    policy: LeavePolicy
-  ): Promise<boolean> => {
+  const deletePolicy = async (policy: LeavePolicy): Promise<boolean> => {
     if (!canManage || deletingId !== null) return false;
 
     setDeletingId(policy._id || "pending");
 
     try {
-      const response = await api.post<
-        ApiResponse<unknown>
-      >("/leaves/delete", {
+      const response = await api.post<ApiResponse<unknown>>("/leaves/delete", {
         ...(policy._id
           ? { _id: policy._id }
           : {
@@ -529,30 +475,27 @@ const LeavePolicies = () => {
 
       if (response.data.success === false) {
         throw new Error(
-          response.data.message ||
-            "Unable to delete leave policy."
+          response.data.message || "Unable to delete leave policy.",
         );
       }
 
-      const updatedPolicies = policies.filter(
-        (currentPolicy) => {
-          if (policy._id) {
-            return currentPolicy._id !== policy._id;
-          }
-
-          return !(
-            currentPolicy.policyName === policy.policyName &&
-            currentPolicy.businessYear === policy.businessYear
-          );
+      const updatedPolicies = policies.filter((currentPolicy) => {
+        if (policy._id) {
+          return currentPolicy._id !== policy._id;
         }
-      );
+
+        return !(
+          currentPolicy.policyName === policy.policyName &&
+          currentPolicy.businessYear === policy.businessYear
+        );
+      });
       setPolicies(updatedPolicies);
 
       const nextPolicy =
         updatedPolicies.find(
           (currentPolicy) =>
             isEmployeeLeavePolicy(currentPolicy) &&
-            currentPolicy.businessYear === businessYear
+            currentPolicy.businessYear === businessYear,
         ) ??
         updatedPolicies.find(isEmployeeLeavePolicy) ??
         updatedPolicies[0] ??
@@ -568,10 +511,7 @@ const LeavePolicies = () => {
     } catch (error) {
       setToast({
         severity: "error",
-        text: getErrorMessage(
-          error,
-          "Unable to delete leave policy."
-        ),
+        text: getErrorMessage(error, "Unable to delete leave policy."),
       });
       return false;
     } finally {
@@ -610,9 +550,7 @@ const LeavePolicies = () => {
     {
       label: "Compensatory Off",
       shortLabel: "Comp Off",
-      value: formatCount(
-        policy.compensatoryOff
-      ),
+      value: formatCount(policy.compensatoryOff),
       unit: "days/year",
       icon: <WorkHistoryOutlinedIcon />,
       tone: "orange",
@@ -644,166 +582,239 @@ const LeavePolicies = () => {
         <Box className="lp-side">
           <Box className="lp-art" aria-hidden="true">
             <svg viewBox="0 0 200 190" width="100%">
-              <ellipse cx="100" cy="174" rx="75" ry="10" fill="#003e30" opacity=".35" />
-              <rect x="34" y="26" width="115" height="145" rx="15" fill="#74c994" />
+              <ellipse
+                cx="100"
+                cy="174"
+                rx="75"
+                ry="10"
+                fill="#003e30"
+                opacity=".35"
+              />
+              <rect
+                x="34"
+                y="26"
+                width="115"
+                height="145"
+                rx="15"
+                fill="#74c994"
+              />
               <rect x="44" y="36" width="95" height="125" rx="9" fill="#fff" />
-              <rect x="68" y="16" width="48" height="29" rx="8" fill="#a6dc50" />
-              {[58, 89, 120].map(y => <g key={y}><rect x="55" y={y} width="19" height="19" rx="4" fill="#23985c"/><path d={`M59 ${y+9} l5 5 l7 -9`} stroke="white" strokeWidth="3" fill="none"/><rect x="81" y={y+5} width="45" height="5" rx="2" fill="#a4d4bd"/></g>)}
-              <rect x="112" y="119" width="67" height="57" rx="8" fill="#fff" stroke="#65b58b" strokeWidth="3" />
+              <rect
+                x="68"
+                y="16"
+                width="48"
+                height="29"
+                rx="8"
+                fill="#a6dc50"
+              />
+              {[58, 89, 120].map((y) => (
+                <g key={y}>
+                  <rect
+                    x="55"
+                    y={y}
+                    width="19"
+                    height="19"
+                    rx="4"
+                    fill="#23985c"
+                  />
+                  <path
+                    d={`M59 ${y + 9} l5 5 l7 -9`}
+                    stroke="white"
+                    strokeWidth="3"
+                    fill="none"
+                  />
+                  <rect
+                    x="81"
+                    y={y + 5}
+                    width="45"
+                    height="5"
+                    rx="2"
+                    fill="#a4d4bd"
+                  />
+                </g>
+              ))}
+              <rect
+                x="112"
+                y="119"
+                width="67"
+                height="57"
+                rx="8"
+                fill="#fff"
+                stroke="#65b58b"
+                strokeWidth="3"
+              />
               <path d="M113 134 H178" stroke="#65b58b" strokeWidth="4" />
-              {[0,1,2].map(row => [0,1,2].map(col => <rect key={`${row}-${col}`} x={123+col*16} y={141+row*10} width="9" height="6" rx="1" fill="#75bfa1"/>))}
+              {[0, 1, 2].map((row) =>
+                [0, 1, 2].map((col) => (
+                  <rect
+                    key={`${row}-${col}`}
+                    x={123 + col * 16}
+                    y={141 + row * 10}
+                    width="9"
+                    height="6"
+                    rx="1"
+                    fill="#75bfa1"
+                  />
+                )),
+              )}
             </svg>
           </Box>
           <Box className="lp-side-line" />
           <Typography className="lp-side-title">Leave Policy</Typography>
-          <Typography className="lp-side-copy">Manage and update employee leave entitlements.</Typography>
-        </Box>
-        <Box className="lp-main">
-      <DialogTitle id="leave-policy-dialog-title">
-        <Box className="lp-header-icon"><CalendarTodayOutlinedIcon /></Box>
-        <Box className="lp-heading">
-        {editingId
-          ? "Edit Leave Policy"
-          : "Create Leave Policy"}
-
-        <Typography className="leave-policies__dialog-subtitle">
-          Configure the company's employee leave
-          entitlements.
-        </Typography>
-        </Box>
-        <IconButton className="lp-close" aria-label="Close dialog" onClick={closeDialog} disabled={saving}><CloseRoundedIcon /></IconButton>
-      </DialogTitle>
-
-      <DialogContent className="leave-policies__dialog-content">
-        {dialogError && (
-          <Alert
-            severity="error"
-            onClose={() => setDialogError("")}
-          >
-            {dialogError}
-          </Alert>
-        )}
-
-        <Box className="leave-policies__policy-name-field">
-          <Box className="lp-field"><Box className="lp-field-icon"><WorkHistoryOutlinedIcon /></Box><TextField
-            className="leave-policies__policy-name"
-            label="Policy Name"
-            value={form.policyName}
-            onChange={(event) =>
-              updateField(
-                "policyName",
-                event.target.value
-              )
-            }
-            error={Boolean(fieldErrors.policyName)}
-            helperText={fieldErrors.policyName}
-            fullWidth
-            required
-            autoFocus
-            disabled={saving}
-            slotProps={{
-              inputLabel: { shrink: true },
-            }}
-          /></Box>
-        </Box>
-
-        <Box className="leave-policies__form-grid">
-          {(
-            [
-              {
-                key: "casualLeave",
-                label: "Casual Leave (CL)",
-              },
-              {
-                key: "sickLeave",
-                label: "Sick Leave (SL)",
-              },
-              {
-                key: "compensatoryOff",
-                label: "Compensatory Off",
-              },
-              {
-                key: "permissionsPerMonth",
-                label: "Permission Allowance (hours/month)",
-              },
-            ] as const
-          ).map((field) => (
-            <Box className="lp-field" key={field.key}>
-              <Box className="lp-field-icon">{field.key === "casualLeave" ? <CalendarTodayOutlinedIcon /> : field.key === "sickLeave" ? <HealthAndSafetyOutlinedIcon /> : field.key === "compensatoryOff" ? <WorkHistoryOutlinedIcon /> : <AccessTimeOutlinedIcon />}</Box>
-            <TextField
-              label={field.label}
-              value={form[field.key]}
-              disabled={
-                saving ||
-                field.key === "permissionsPerMonth"
-              }
-              onChange={(event) =>
-                updateField(
-                  field.key,
-                  event.target.value
-                )
-              }
-              error={Boolean(
-                fieldErrors[field.key]
-              )}
-              helperText={
-                fieldErrors[field.key] ||
-                (field.key === "permissionsPerMonth"
-                  ? "Fixed monthly allowance"
-                  : undefined)
-              }
-              slotProps={{
-                htmlInput: {
-                  inputMode: "numeric",
-                  min: 0,
-                },
-              }}
-              fullWidth
-              required
-            /></Box>
-          ))}
-        </Box>
-
-        <Box className="leave-policies__business-year">
-          <CalendarTodayOutlinedIcon />
-
-          <Typography>
-            Business Year:{" "}
-            <strong>{businessYear}</strong>
+          <Typography className="lp-side-copy">
+            Manage and update employee leave entitlements.
           </Typography>
         </Box>
-      </DialogContent>
+        <Box className="lp-main">
+          <DialogTitle id="leave-policy-dialog-title">
+            <Box className="lp-header-icon">
+              <CalendarTodayOutlinedIcon />
+            </Box>
+            <Box className="lp-heading">
+              {editingId ? "Edit Leave Policy" : "Create Leave Policy"}
 
-      <DialogActions className="leave-policies__dialog-actions">
-        <Button
-          variant="outlined"
-          className="leave-policies__outlined-button"
-          onClick={closeDialog}
-          disabled={saving}
-        >
-          Cancel
-        </Button>
+              <Typography className="leave-policies__dialog-subtitle">
+                Configure the company's employee leave entitlements.
+              </Typography>
+            </Box>
+            <IconButton
+              className="lp-close"
+              aria-label="Close dialog"
+              onClick={closeDialog}
+              disabled={saving}
+            >
+              <CloseRoundedIcon />
+            </IconButton>
+          </DialogTitle>
 
-        <Button
-          variant="contained"
-          onClick={() => void savePolicy()}
-          disabled={saving}
-          startIcon={
-            saving ? (
-              <CircularProgress
-                size={16}
-                color="inherit"
-              />
-            ) : undefined
-          }
-        >
-          {saving
-            ? "Saving..."
-            : editingId
-              ? "Update Policy"
-              : "Create Policy"}
-        </Button>
-      </DialogActions>
+          <DialogContent className="leave-policies__dialog-content">
+            {dialogError && (
+              <Alert severity="error" onClose={() => setDialogError("")}>
+                {dialogError}
+              </Alert>
+            )}
+
+            <Box className="leave-policies__policy-name-field">
+              <Box className="lp-field">
+                <Box className="lp-field-icon">
+                  <WorkHistoryOutlinedIcon />
+                </Box>
+                <TextField
+                  className="leave-policies__policy-name"
+                  label="Policy Name"
+                  value={form.policyName}
+                  onChange={(event) =>
+                    updateField("policyName", event.target.value)
+                  }
+                  error={Boolean(fieldErrors.policyName)}
+                  helperText={fieldErrors.policyName}
+                  fullWidth
+                  required
+                  autoFocus
+                  disabled={saving}
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                  }}
+                />
+              </Box>
+            </Box>
+
+            <Box className="leave-policies__form-grid">
+              {(
+                [
+                  {
+                    key: "casualLeave",
+                    label: "Casual Leave (CL)",
+                  },
+                  {
+                    key: "sickLeave",
+                    label: "Sick Leave (SL)",
+                  },
+                  {
+                    key: "compensatoryOff",
+                    label: "Compensatory Off",
+                  },
+                  {
+                    key: "permissionsPerMonth",
+                    label: "Permission Allowance (hours/month)",
+                  },
+                ] as const
+              ).map((field) => (
+                <Box className="lp-field" key={field.key}>
+                  <Box className="lp-field-icon">
+                    {field.key === "casualLeave" ? (
+                      <CalendarTodayOutlinedIcon />
+                    ) : field.key === "sickLeave" ? (
+                      <HealthAndSafetyOutlinedIcon />
+                    ) : field.key === "compensatoryOff" ? (
+                      <WorkHistoryOutlinedIcon />
+                    ) : (
+                      <AccessTimeOutlinedIcon />
+                    )}
+                  </Box>
+                  <TextField
+                    label={field.label}
+                    value={form[field.key]}
+                    disabled={saving || field.key === "permissionsPerMonth"}
+                    onChange={(event) =>
+                      updateField(field.key, event.target.value)
+                    }
+                    error={Boolean(fieldErrors[field.key])}
+                    helperText={
+                      fieldErrors[field.key] ||
+                      (field.key === "permissionsPerMonth"
+                        ? "Fixed monthly allowance"
+                        : undefined)
+                    }
+                    slotProps={{
+                      htmlInput: {
+                        inputMode: "numeric",
+                        min: 0,
+                      },
+                    }}
+                    fullWidth
+                    required
+                  />
+                </Box>
+              ))}
+            </Box>
+
+            <Box className="leave-policies__business-year">
+              <CalendarTodayOutlinedIcon />
+
+              <Typography>
+                Business Year: <strong>{businessYear}</strong>
+              </Typography>
+            </Box>
+          </DialogContent>
+
+          <DialogActions className="leave-policies__dialog-actions">
+            <Button
+              variant="outlined"
+              className="leave-policies__outlined-button"
+              onClick={closeDialog}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              variant="contained"
+              onClick={() => void savePolicy()}
+              disabled={saving}
+              startIcon={
+                saving ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : undefined
+              }
+            >
+              {saving
+                ? "Saving..."
+                : editingId
+                  ? "Update Policy"
+                  : "Create Policy"}
+            </Button>
+          </DialogActions>
         </Box>
       </Box>
     </Dialog>
@@ -852,9 +863,7 @@ const LeavePolicies = () => {
 
       <DialogContent>
         <Typography id="delete-policy-dialog-description">
-          Are you sure you want to delete
-          {" "}
-          '{pendingDeletePolicy?.policyName}'?
+          Are you sure you want to delete '{pendingDeletePolicy?.policyName}'?
         </Typography>
       </DialogContent>
 
@@ -889,7 +898,6 @@ const LeavePolicies = () => {
 
     return (
       <Box className="leave-policies">
-
         {/* FOUR ENTITLEMENT CARDS */}
 
         <Box className="leave-policies__detail-stat-grid">
@@ -900,7 +908,9 @@ const LeavePolicies = () => {
             >
               <Box className="lp-stat-header">
                 <Box className="leave-policies__stat-icon">{item.icon}</Box>
-                <Typography className="leave-policies__stat-label">{item.label}</Typography>
+                <Typography className="leave-policies__stat-label">
+                  {item.label}
+                </Typography>
               </Box>
 
               <Typography className="leave-policies__stat-value">
@@ -927,36 +937,46 @@ const LeavePolicies = () => {
               </Typography>
             </Box>
 
-            {canManage && employeePolicy && (
+            {canManage && (
               <Box className="leave-policies__entitlements-actions">
-                <Button
-                  variant="outlined"
-                  className="leave-policies__outlined-button"
-                  startIcon={<EditOutlinedIcon />}
-                  onClick={() => openEdit(employeePolicy)}
-                >
-                  Edit Policy
-                </Button>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  className="leave-policies__delete-button"
-                  startIcon={<DeleteOutlineRoundedIcon />}
-                  disabled={deletingId !== null}
-                  onClick={() => setPendingDeletePolicy(employeePolicy)}
-                >
-                  {deletingId ? "Deleting..." : "Delete Policy"}
-                </Button>
+                {employeePolicy ? (
+                  <>
+                    <Button
+                      variant="outlined"
+                      className="leave-policies__outlined-button"
+                      startIcon={<EditOutlinedIcon />}
+                      onClick={() => openEdit(employeePolicy)}
+                    >
+                      Edit Policy
+                    </Button>
+
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      className="leave-policies__delete-button"
+                      startIcon={<DeleteOutlineRoundedIcon />}
+                      disabled={deletingId !== null}
+                      onClick={() => setPendingDeletePolicy(employeePolicy)}
+                    >
+                      {deletingId ? "Deleting..." : "Delete Policy"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="contained"
+                    className="leave-policies__outlined-button"
+                    onClick={() => openCreate()}
+                  >
+                    Create Policy
+                  </Button>
+                )}
               </Box>
             )}
           </Box>
 
           <Box className="leave-policies__line-list">
             {values.map((item) => (
-              <Box
-                key={item.label}
-                className="leave-policies__line"
-              >
+              <Box key={item.label} className="leave-policies__line">
                 <Typography className="leave-policies__line-label">
                   {item.label}
                 </Typography>
@@ -983,7 +1003,6 @@ const LeavePolicies = () => {
 
   return (
     <Box className="leave-policies">
-
       <Box className="leave-policies__detail-header">
         <Box className="leave-policies__heading-content">
           {/* <Box className="leave-policies__heading-icon">
@@ -1003,7 +1022,6 @@ const LeavePolicies = () => {
             </Typography>
           </Box> */}
         </Box>
-
       </Box>
 
       {loading ? null : loadError ? (
