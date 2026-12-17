@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
-  CalendarDays,
+  //CalendarDays,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -32,7 +32,7 @@ import type { MonthlyAchievement } from "../../Components/MonthlyAchievement/Mon
 import DeclareAchievementModal from "../../Components/MonthlyAchievement/DeclareAchievementModal";
 import "../../Components/MonthlyAchievement/MonthlyAchievement.css";
 
-type AttendanceMark = "P" | "HP" | "A" | "L" | "LP" | "LT";
+type AttendanceMark = "P" | "HP" | "A" | "L" | "LP" | "LT" | "CO";
 type AttendanceExportLeaveType =
   | "ALL"
   | "CL"
@@ -78,6 +78,7 @@ type LeaveRecord = {
   leaveType?: string;
   fromDate?: string;
   toDate?: string | null;
+  compOffDate?: string | null;
   status?: string;
 };
 
@@ -93,11 +94,10 @@ const MARK_NAMES: Record<AttendanceMark, string> = {
   P: "Present",
   HP: "Half-Day Present",
   A: "Absent",
-
   L: "Leave",
-
   LP: "Loss of Pay",
   LT: "Late Present",
+  CO: "Comp Off",
 };
 
 function dateKey(date: Date): string {
@@ -387,6 +387,11 @@ const PEEL_COLORS: Record<
   LP: {
     back: ["#4e1495", "#8b48cc", "#6b2fb0"],
     flap: ["#d3b4f5", "#a574d9", "#bd94ec"],
+  },
+
+  CO: {
+    back: ["#007F7F", "#00A6A6", "#008F8F"],
+    flap: ["#80DEDE", "#4CCCCC", "#66D6D6"],
   },
 };
 
@@ -812,8 +817,10 @@ export default function CompanyCalendar() {
         } else {
           for (const record of records) {
             const status = record.status?.trim().toLowerCase();
-            const isPermission =
-              record.leaveType?.trim().toUpperCase() === "PERMISSION";
+            const leaveType = record.leaveType?.trim().toUpperCase();
+
+            const isPermission = leaveType === "PERMISSION";
+            const isCompOff = leaveType === "COMP_OFF";
 
             if (isPermission && status === "rejected") {
               continue;
@@ -827,8 +834,12 @@ export default function CompanyCalendar() {
               continue;
             }
 
+            const mark: AttendanceMark = isCompOff ? "CO" : "L";
+
             for (const key of getLeaveDateKeys(record)) {
-              if (!marks[key] || marks[key] === "A") marks[key] = "L";
+              if (!marks[key] || marks[key] === "A") {
+                marks[key] = mark;
+              }
             }
           }
         }
@@ -1116,7 +1127,7 @@ export default function CompanyCalendar() {
         >
           <DialogTitle className="attendance-filter-title">
             <span className="attendance-filter-icon">
-              <CalendarDays size={27} />
+              <Filter size={27} />
             </span>
 
             <span className="attendance-filter-heading">
@@ -1523,7 +1534,7 @@ export default function CompanyCalendar() {
                           >
                             <PagePeel mark={mark} />
 
-                            <span>{mark}</span>
+                            <span>{mark === "LP" ? "LOP" : mark}</span>
                           </span>
                         )}
 
@@ -1580,8 +1591,13 @@ export default function CompanyCalendar() {
                 </span>
 
                 <span>
+                  <i className="cc-legend-color cc-legend-color--comp-off" />
+                  CO – Comp Off
+                </span>
+
+                <span>
                   <i className="cc-legend-color cc-legend-color--lp" />
-                  LP – Loss of Pay
+                  LOP – Loss of Pay
                 </span>
               </div>
             </div>

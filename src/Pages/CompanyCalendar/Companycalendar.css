@@ -2175,3 +2175,17 @@
     font-size: 10px;
   }
 }
+
+/* Compensatory Off - Teal */
+.company-calendar-page .cc-day-mark-co {
+  border-color: #00a6a6;
+}
+
+.company-calendar-page .cc-day-mark-co .cc-day-number {
+  color: #008080;
+  font-weight: 800;
+}
+
+.company-calendar-page .cc-legend-color--comp-off {
+  background-color: #00a6a6;
+}
