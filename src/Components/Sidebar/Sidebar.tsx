@@ -1,4 +1,3 @@
-
 import { useLocation, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 
@@ -166,9 +165,7 @@ function Sidebar({
       const user = JSON.parse(storedUser);
       const parsedType = Number(user.userType);
 
-      userType = Number.isFinite(parsedType)
-        ? parsedType
-        : null;
+      userType = Number.isFinite(parsedType) ? parsedType : null;
     } catch {
       userType = null;
     }
@@ -180,9 +177,7 @@ function Sidebar({
 
   const visibleNavItems =
     userType !== null
-      ? navItems.filter((item) =>
-          item.roles.includes(userType)
-        )
+      ? navItems.filter((item) => item.roles.includes(userType))
       : [];
 
   /* ==========================================
@@ -229,23 +224,13 @@ function Sidebar({
       open={isMobile ? mobileOpen : true}
       onClose={onClose}
       className={`sidebar-drawer ${
-        isMobile
-          ? "sidebar-drawer-mobile"
-          : "sidebar-drawer-desktop"
-      } ${
-        !isMobile && isCollapsed
-          ? "sidebar-drawer-collapsed"
-          : ""
-      }`}
-      ModalProps={
-        isMobile ? { keepMounted: true } : undefined
-      }
+        isMobile ? "sidebar-drawer-mobile" : "sidebar-drawer-desktop"
+      } ${!isMobile && isCollapsed ? "sidebar-drawer-collapsed" : ""}`}
+      ModalProps={isMobile ? { keepMounted: true } : undefined}
     >
       <Box
         className={`sidebar-container ${
-          !isMobile && isCollapsed
-            ? "sidebar-container-collapsed"
-            : ""
+          !isMobile && isCollapsed ? "sidebar-container-collapsed" : ""
         }`}
       >
         {/* ======================================
@@ -256,14 +241,9 @@ function Sidebar({
           <Box className="sidebar-brand-info">
             <Box className="sidebar-logo-image">
               <img
-                src={
-                    isCollapsed
-                      ? "/hrms logo.png"
-                      : "/hrms logo v 1.6.jpg"
-                }
+                src={isCollapsed ? "/hrms logo.png" : "/hrms logo v 1.6.jpg"}
                 alt="HRMS Portal Logo"
               />
-   
             </Box>
 
             {!isCollapsed && (
@@ -285,54 +265,48 @@ function Sidebar({
               <CloseRoundedIcon />
             </IconButton>
           )}
-          
         </Box>
 
         {/* ======================================
     WORKSPACE TITLE + COLLAPSE BUTTON
 ====================================== */}
 
-<Box className="sidebar-section-header">
-  {!isCollapsed && (
-    <Typography
-      className="sidebar-section-title"
-      component="div"
-    >
-      WORKSPACE
-    </Typography>
-  )}
+        <Box className="sidebar-section-header">
+          {!isCollapsed && (
+            <Typography className="sidebar-section-title" component="div">
+              WORKSPACE
+            </Typography>
+          )}
 
-  {!isMobile && (
-    <Tooltip
-      title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-      placement="right"
-      arrow
-    >
-      <IconButton
-        className="sidebar-collapse-button"
-        onClick={() => {
-            console.log("SIDEBAR BUTTON CLICKED");
-            onToggleCollapse();
-        }}
-        aria-label={
-          isCollapsed ? "Expand sidebar" : "Collapse sidebar"
-        }
-        size="small"
-      >
-        <img
-          key={isCollapsed ? "collapsed" : "expanded"}
-          src={
-            isCollapsed
-              ? "/sidebar-expand.svg"
-              : "/sidebar-collapse.svg"
-          }
-          alt=""
-          className="sidebar-collapse-icon"
-        />
-      </IconButton>
-    </Tooltip>
-  )}
-</Box>
+          {!isMobile && (
+            <Tooltip
+              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              placement="right"
+              arrow
+            >
+              <IconButton
+                className="sidebar-collapse-button"
+                onClick={() => {
+                  console.log("SIDEBAR BUTTON CLICKED");
+                  onToggleCollapse();
+                }}
+                aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                size="small"
+              >
+                <img
+                  key={isCollapsed ? "collapsed" : "expanded"}
+                  src={
+                    isCollapsed
+                      ? "/sidebar-expand.svg"
+                      : "/sidebar-collapse.svg"
+                  }
+                  alt=""
+                  className="sidebar-collapse-icon"
+                />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
         {/* ======================================
             ROLE-BASED NAVIGATION
         ====================================== */}
@@ -344,8 +318,7 @@ function Sidebar({
         >
           {visibleNavItems.map((item) => {
             const isActive =
-              pathname === item.path ||
-              pathname.startsWith(`${item.path}/`);
+              pathname === item.path || pathname.startsWith(`${item.path}/`);
 
             return (
               <Tooltip
@@ -357,13 +330,9 @@ function Sidebar({
                 <ListItemButton
                   selected={isActive}
                   className={`sidebar-nav-item ${
-                    isActive
-                      ? "sidebar-nav-item-active"
-                      : ""
+                    isActive ? "sidebar-nav-item-active" : ""
                   }`}
-                  onClick={() =>
-                    handleNavigate(item.path)
-                  }
+                  onClick={() => handleNavigate(item.path)}
                 >
                   <ListItemIcon className="sidebar-nav-icon">
                     {item.icon}
@@ -449,15 +418,8 @@ function Sidebar({
 
           {/* LOGOUT */}
 
-          <Tooltip
-            title={isCollapsed ? "Log out" : ""}
-            placement="right"
-            arrow
-          >
-            <ListItemButton
-              className="sidebar-logout"
-              onClick={handleLogout}
-            >
+          <Tooltip title={isCollapsed ? "Log out" : ""} placement="right" arrow>
+            <ListItemButton className="sidebar-logout" onClick={handleLogout}>
               <ListItemIcon className="sidebar-logout-icon">
                 <LogoutOutlinedIcon />
               </ListItemIcon>

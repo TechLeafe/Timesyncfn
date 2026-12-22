@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Suspense } from "react";
 import GlobalLoader from "../Components/Loader/GlobalLoader";
@@ -13,11 +12,7 @@ import {
 
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 
-import {
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-} from "react-router-dom";
+import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 
 import Sidebar from "../Components/Sidebar/Sidebar";
 import ProfileDropdown from "../Components/ProfileDropdown/ProfileDropdown";
@@ -58,20 +53,17 @@ const pageTitles: Record<string, string> = {
 ========================================== */
 
 const pageSubtitles: Record<string, string> = {
-  "/checkinout":
-    "Manage your daily attendance and track your working session.",
+  "/checkinout": "Manage your daily attendance and track your working session.",
 
   "/admin-leaves-permissions":
     "Review and manage employee leave and permission requests.",
 
-  "/employee-leaves-permissions":
-    "Apply for time off and track your requests.",
+  "/employee-leaves-permissions": "Apply for time off and track your requests.",
 
   "/employee-management":
     "Manage your daily attendance and track your working session.",
 
-  "/holiday":
-    "Manage public and company holidays for your employees.",
+  "/holiday": "Manage public and company holidays for your employees.",
 
   "/birthday-creation":
     "Keep every birthday special by managing employee details and upcoming celebrations.",
@@ -79,8 +71,7 @@ const pageSubtitles: Record<string, string> = {
   "/employee-creation":
     "Manage employee profiles, roles, and workplace details.",
 
-  "/daily-task":
-    "Stay organized and manage daily work efficiently.",
+  "/daily-task": "Stay organized and manage daily work efficiently.",
 
   "/leave-policies":
     "Stay informed about your leave benefits and available days.",
@@ -108,14 +99,12 @@ const MainLayout = () => {
 
   const isCheckInOutPage = pathname === "/checkinout";
 
-  const isAdminLeavesPage =
-    pathname === "/admin-leaves-permissions";
+  const isAdminLeavesPage = pathname === "/admin-leaves-permissions";
 
   const pageTitle =
-    pathname === "/daily-task" ||
-    pathname.startsWith("/daily-task/")
+    pathname === "/daily-task" || pathname.startsWith("/daily-task/")
       ? "Daily Tasks"
-      : pageTitles[pathname] ?? "";
+      : (pageTitles[pathname] ?? "");
 
   const pageSubtitle = pageSubtitles[pathname] ?? "";
 
@@ -166,11 +155,11 @@ const MainLayout = () => {
   const showDiwaliBanner = false;
 
   return (
-    <Box 
-       className={`app-main-layout app-main-layout-birthday-footer ${  
+    <Box
+      className={`app-main-layout app-main-layout-birthday-footer ${
         !isMobile && sidebarCollapsed ? "sidebar-is-collapsed" : ""
-       }`}
-      >
+      }`}
+    >
       <ScrollRestoration />
 
       {/* ======================================
@@ -183,19 +172,14 @@ const MainLayout = () => {
         isCollapsed={!isMobile && sidebarCollapsed}
         onClose={() => setMobileOpen(false)}
         onOpenSupport={handleOpenSupport}
-        onToggleCollapse={() =>
-          setSidebarCollapsed((prev) => !prev)
-        }
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
       {/* ======================================
           MAIN CONTENT
       ====================================== */}
 
-      <Box
-        component="main"
-        className="app-main-content"
-      >
+      <Box component="main" className="app-main-content">
         {/* ====================================
             PAGE HEADER
         ==================================== */}
@@ -203,14 +187,8 @@ const MainLayout = () => {
         <Box
           component="header"
           className={`app-page-header ${
-            isCheckInOutPage
-              ? "app-page-header-attendance"
-              : ""
-          } ${
-            isAdminLeavesPage
-              ? "app-page-header-leaves-admin"
-              : ""
-          }`}
+            isCheckInOutPage ? "app-page-header-attendance" : ""
+          } ${isAdminLeavesPage ? "app-page-header-leaves-admin" : ""}`}
         >
           {/* HEADER LEFT */}
 
@@ -278,7 +256,10 @@ const MainLayout = () => {
               EMPLOYEE PROFILE
           ==================================== */}
 
-          <Box className="app-page-header-profile">
+          <Box
+            className="app-page-header-profile"
+            sx={{ display: "flex", alignItems: "center", gap: 1.5 }}
+          >
             <ProfileDropdown />
           </Box>
         </Box>
@@ -287,15 +268,7 @@ const MainLayout = () => {
             PAGE CONTENT
         ==================================== */}
 
-        
-        {/* ====================================
-            PAGE CONTENT
-        ==================================== */}
-
-        <Box
-          className="app-page-content"
-          sx={{ position: "relative" }}
-        >
+        <Box className="app-page-content" sx={{ position: "relative" }}>
           <Suspense
             fallback={
               <Box
@@ -312,18 +285,13 @@ const MainLayout = () => {
 
           <GlobalLoader />
         </Box>
-
-      </Box> {/* This closes app-main-content */}
-
+      </Box>
 
       {/* ======================================
           EMPLOYEE SUPPORT POPUP
       ====================================== */}
 
-      <EmployeeSupportDialog
-        open={supportOpen}
-        onClose={handleCloseSupport}
-      />
+      <EmployeeSupportDialog open={supportOpen} onClose={handleCloseSupport} />
 
       {/* ======================================
           DIWALI CELEBRATION BANNER

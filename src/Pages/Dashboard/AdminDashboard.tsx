@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -14,14 +13,12 @@ import {
   LaptopChromebookRounded,
 } from "@mui/icons-material";
 
-import {
-  Alert,
-  Button,
-} from "@mui/material";
+import { Alert, Button } from "@mui/material";
 
 import api from "../../api/axiosInstance";
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
 import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
+import ChristmasGate from "../../Components/Christmas/ChristmasGate";
 
 import "./Dashboard.css";
 import "./EmployeeDashboard.css";
@@ -94,15 +91,8 @@ const getUserName = () => {
   }
 };
 
-const getErrorMessage = (
-  error: unknown,
-  fallback: string
-) => {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
         response?: {
@@ -116,9 +106,7 @@ const getErrorMessage = (
     }
   }
 
-  return error instanceof Error
-    ? error.message
-    : fallback;
+  return error instanceof Error ? error.message : fallback;
 };
 
 const formatTime = (value: string | null) => {
@@ -136,10 +124,7 @@ const formatTime = (value: string | null) => {
 };
 
 const formatDuration = (seconds: number | null) => {
-  if (
-    seconds === null ||
-    !Number.isFinite(seconds)
-  ) {
+  if (seconds === null || !Number.isFinite(seconds)) {
     return "--";
   }
 
@@ -161,8 +146,7 @@ const getStatus = (record: DailyAttendanceRecord) => {
 };
 
 function AdminDashboard() {
-  const [dashboard, setDashboard] =
-    useState<AdminDashboardData | null>(null);
+  const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState("");
@@ -176,61 +160,55 @@ function AdminDashboard() {
     setRefreshCount((value) => value + 1);
   }, []);
 
-  
-useEffect(() => {
-  let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-  const fetchData = async () => {
-    setLoading(true);
-    setDashboardError("");
+    const fetchData = async () => {
+      setLoading(true);
+      setDashboardError("");
 
-    try {
-      const response = await api.post<
-        ApiResponse<AdminDashboardData>
-      >("/dashboard/admin", { date: "" });
-
-      if (cancelled) return;
-
-      const body = response.data;
-
-      if (
-        body.success !== false &&
-        body.data?.employeeStatistics &&
-        body.data?.attendanceStatistics &&
-        body.data?.leaveStatistics &&
-        Array.isArray(body.data?.todayAttendance)
-      ) {
-        setDashboard(body.data);
-      } else {
-        setDashboard(null);
-        setDashboardError(
-          body.message || "Unable to load dashboard data."
+      try {
+        const response = await api.post<ApiResponse<AdminDashboardData>>(
+          "/dashboard/admin",
+          { date: "" },
         );
-      }
-    } catch (error) {
-      if (!cancelled) {
-        setDashboard(null);
-        setDashboardError(
-          getErrorMessage(
-            error,
-            "Unable to load dashboard data."
-          )
-        );
-      }
-    } finally {
-      if (!cancelled) {
-        setLoading(false);
-      }
-    }
-  };
 
-  void fetchData();
+        if (cancelled) return;
 
-  return () => {
-    cancelled = true;
-  };
-}, [refreshCount]);
+        const body = response.data;
 
+        if (
+          body.success !== false &&
+          body.data?.employeeStatistics &&
+          body.data?.attendanceStatistics &&
+          body.data?.leaveStatistics &&
+          Array.isArray(body.data?.todayAttendance)
+        ) {
+          setDashboard(body.data);
+        } else {
+          setDashboard(null);
+          setDashboardError(body.message || "Unable to load dashboard data.");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setDashboard(null);
+          setDashboardError(
+            getErrorMessage(error, "Unable to load dashboard data."),
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshCount]);
 
   const employeeStats = dashboard?.employeeStatistics;
   const attendanceStats = dashboard?.attendanceStatistics;
@@ -238,10 +216,9 @@ useEffect(() => {
 
   const checkedInCount = useMemo(
     () =>
-      attendanceRecords?.filter(
-        (record) => Boolean(record.checkInTime)
-      ).length ?? null,
-    [attendanceRecords]
+      attendanceRecords?.filter((record) => Boolean(record.checkInTime))
+        .length ?? null,
+    [attendanceRecords],
   );
 
   const greeting =
@@ -257,30 +234,29 @@ useEffect(() => {
     month: "short",
     year: "numeric",
   });
-  
-const attendanceItems = [
-  {
-    label: "Present",
-    value: attendanceStats?.presentToday ?? 0,
-    color: "#087f55",
-  },
-  {
-    label: "Absent",
-    value: attendanceStats?.absent ?? 0,
-    color: "#52c75c",
-  },
-  {
-    label: "On Leave",
-    value: attendanceStats?.onLeave ?? 0,
-    color: "#f9b23d",
-  },
-  {
-    label: "Not Checked In",
-    value: attendanceStats?.notCheckedIn ?? 0,
-    color: "#2697e8",
-  },
-];
 
+  const attendanceItems = [
+    {
+      label: "Present",
+      value: attendanceStats?.presentToday ?? 0,
+      color: "#087f55",
+    },
+    {
+      label: "Absent",
+      value: attendanceStats?.absent ?? 0,
+      color: "#52c75c",
+    },
+    {
+      label: "On Leave",
+      value: attendanceStats?.onLeave ?? 0,
+      color: "#f9b23d",
+    },
+    {
+      label: "Not Checked In",
+      value: attendanceStats?.notCheckedIn ?? 0,
+      color: "#2697e8",
+    },
+  ];
 
   // const attendanceItems = [
   //   {
@@ -307,7 +283,7 @@ const attendanceItems = [
 
   const totalAttendance = attendanceItems.reduce(
     (sum, item) => sum + item.value,
-    0
+    0,
   );
 
   let runningPercent = 0;
@@ -316,9 +292,7 @@ const attendanceItems = [
     const start = runningPercent;
 
     runningPercent +=
-      totalAttendance > 0
-        ? (item.value / totalAttendance) * 100
-        : 0;
+      totalAttendance > 0 ? (item.value / totalAttendance) * 100 : 0;
 
     return `${item.color} ${start}% ${runningPercent}%`;
   });
@@ -351,39 +325,56 @@ const attendanceItems = [
 
   const totalLeaveRequests = leaveItems.reduce(
     (sum, item) => sum + item.value,
-    0
+    0,
   );
 
-  const activePercentage = employeeStats && employeeStats.totalEmployees > 0
-    ? Math.min(100, Math.round(employeeStats.activeEmployees / employeeStats.totalEmployees * 100)) : null;
-  const checkedInPercentage = employeeStats && employeeStats.activeEmployees > 0 && checkedInCount !== null
-    ? Math.min(100, Math.round(checkedInCount / employeeStats.activeEmployees * 100)) : null;
-  const reviewedRequests = (leaveStats?.approved ?? 0) + (leaveStats?.rejected ?? 0);
-  const approvedPercentage = reviewedRequests > 0 ? (leaveStats?.approved ?? 0) / reviewedRequests * 100 : 0;
-  const rejectedPercentage = reviewedRequests > 0 ? (leaveStats?.rejected ?? 0) / reviewedRequests * 100 : 0;
+  const activePercentage =
+    employeeStats && employeeStats.totalEmployees > 0
+      ? Math.min(
+          100,
+          Math.round(
+            (employeeStats.activeEmployees / employeeStats.totalEmployees) *
+              100,
+          ),
+        )
+      : null;
+  const checkedInPercentage =
+    employeeStats &&
+    employeeStats.activeEmployees > 0 &&
+    checkedInCount !== null
+      ? Math.min(
+          100,
+          Math.round((checkedInCount / employeeStats.activeEmployees) * 100),
+        )
+      : null;
+  const reviewedRequests =
+    (leaveStats?.approved ?? 0) + (leaveStats?.rejected ?? 0);
+  const approvedPercentage =
+    reviewedRequests > 0
+      ? ((leaveStats?.approved ?? 0) / reviewedRequests) * 100
+      : 0;
+  const rejectedPercentage =
+    reviewedRequests > 0
+      ? ((leaveStats?.rejected ?? 0) / reviewedRequests) * 100
+      : 0;
 
   return (
     <main className="emp-premium-dashboard admin-employee-match">
       <BirthdayCheckInCelebration />
+      <ChristmasGate />
 
       {/* WELCOME BANNER */}
 
       <section className="emp-welcome">
         <div className="emp-welcome-content">
-          <span className="emp-welcome-tag">
-            {greeting}
-          </span>
+          <span className="emp-welcome-tag">{greeting}</span>
 
           <h2>Welcome back, {userName}!</h2>
 
           <DailyInspiration />
-
         </div>
 
-        <div
-          className="emp-welcome-decoration"
-          aria-hidden="true"
-        >
+        <div className="emp-welcome-decoration" aria-hidden="true">
           <EventAvailableRounded />
         </div>
 
@@ -405,62 +396,127 @@ const attendanceItems = [
           </div>
         </div>
       </section>
-      
-      {dashboardError && (
-      <div className="admin-match-errors">
-      <Alert severity="error">
-         {dashboardError}
-      </Alert>
-      </div>
-     )}
 
+      {dashboardError && (
+        <div className="admin-match-errors">
+          <Alert severity="error">{dashboardError}</Alert>
+        </div>
+      )}
 
       {/* PREMIUM WORKFORCE STAT CARDS */}
       <section className="admin-kpi-grid">
         <article className="admin-kpi-card admin-kpi-green">
           <div className="admin-kpi-header">
-            <div className="admin-kpi-icon"><GroupsRounded /></div>
+            <div className="admin-kpi-icon">
+              <GroupsRounded />
+            </div>
             <h3>Total employees</h3>
           </div>
           <div className="admin-kpi-body">
-            <strong className="admin-kpi-value">{loading || !employeeStats ? "—" : employeeStats.totalEmployees}</strong>
-            <div className="admin-kpi-ring" style={{ background: `conic-gradient(#059669 ${loading ? 0 : activePercentage ?? 0}%, #e1f2e9 0)` }}>
-              <div className="admin-kpi-ring-inner"><strong>{loading || activePercentage === null ? "—" : `${activePercentage}%`}</strong><small>Active</small></div>
+            <strong className="admin-kpi-value">
+              {loading || !employeeStats ? "—" : employeeStats.totalEmployees}
+            </strong>
+            <div
+              className="admin-kpi-ring"
+              style={{
+                background: `conic-gradient(#059669 ${loading ? 0 : (activePercentage ?? 0)}%, #e1f2e9 0)`,
+              }}
+            >
+              <div className="admin-kpi-ring-inner">
+                <strong>
+                  {loading || activePercentage === null
+                    ? "—"
+                    : `${activePercentage}%`}
+                </strong>
+                <small>Active</small>
+              </div>
             </div>
           </div>
-          <div className="admin-kpi-footer"><span className="admin-kpi-dot" />{loading ? "Loading employees..." : employeeStats ? `${employeeStats.activeEmployees} active employees` : "Data unavailable"}</div>
+          <div className="admin-kpi-footer">
+            <span className="admin-kpi-dot" />
+            {loading
+              ? "Loading employees..."
+              : employeeStats
+                ? `${employeeStats.activeEmployees} active employees`
+                : "Data unavailable"}
+          </div>
           <div className="admin-kpi-wave" aria-hidden="true" />
         </article>
         <article className="admin-kpi-card admin-kpi-blue">
           <div className="admin-kpi-header">
-            <div className="admin-kpi-icon"><LaptopChromebookRounded /></div>
+            <div className="admin-kpi-icon">
+              <LaptopChromebookRounded />
+            </div>
             <h3>Checked in today</h3>
           </div>
           <div className="admin-kpi-body">
-            <strong className="admin-kpi-value">{loading || checkedInCount === null ? "—" : checkedInCount}</strong>
-            <div className="admin-kpi-ring" style={{ background: `conic-gradient(#1685e5 ${loading ? 0 : checkedInPercentage ?? 0}%, #dcecff 0)` }}>
-              <div className="admin-kpi-ring-inner"><strong>{loading || checkedInPercentage === null ? "—" : `${checkedInPercentage}%`}</strong><small>Checked in</small></div>
+            <strong className="admin-kpi-value">
+              {loading || checkedInCount === null ? "—" : checkedInCount}
+            </strong>
+            <div
+              className="admin-kpi-ring"
+              style={{
+                background: `conic-gradient(#1685e5 ${loading ? 0 : (checkedInPercentage ?? 0)}%, #dcecff 0)`,
+              }}
+            >
+              <div className="admin-kpi-ring-inner">
+                <strong>
+                  {loading || checkedInPercentage === null
+                    ? "—"
+                    : `${checkedInPercentage}%`}
+                </strong>
+                <small>Checked in</small>
+              </div>
             </div>
           </div>
-          <div className="admin-kpi-footer"><span className="admin-kpi-dot" />Recorded employee check-ins</div>
+          <div className="admin-kpi-footer">
+            <span className="admin-kpi-dot" />
+            Recorded employee check-ins
+          </div>
           <div className="admin-kpi-wave" aria-hidden="true" />
         </article>
         <article className="admin-kpi-card admin-kpi-orange">
           <div className="admin-kpi-header">
-            <div className="admin-kpi-icon"><PendingActionsRounded /></div>
+            <div className="admin-kpi-icon">
+              <PendingActionsRounded />
+            </div>
             <h3>Pending leave requests</h3>
           </div>
           <div className="admin-kpi-body">
-            <strong className="admin-kpi-value">{loading || !leaveStats ? "—" : leaveStats.pending}</strong>
+            <strong className="admin-kpi-value">
+              {loading || !leaveStats ? "—" : leaveStats.pending}
+            </strong>
             <div className="admin-kpi-leave-chart">
               <div className="admin-kpi-progress" aria-hidden="true">
-                <div className="admin-kpi-approved" style={{ width: `${loading ? 0 : approvedPercentage}%` }} />
-                <div className="admin-kpi-rejected" style={{ width: `${loading ? 0 : rejectedPercentage}%` }} />
+                <div
+                  className="admin-kpi-approved"
+                  style={{ width: `${loading ? 0 : approvedPercentage}%` }}
+                />
+                <div
+                  className="admin-kpi-rejected"
+                  style={{ width: `${loading ? 0 : rejectedPercentage}%` }}
+                />
               </div>
-              <div className="admin-kpi-legend"><span><i className="approved-dot" />Approved</span><span><i className="rejected-dot" />Rejected</span></div>
+              <div className="admin-kpi-legend">
+                <span>
+                  <i className="approved-dot" />
+                  Approved
+                </span>
+                <span>
+                  <i className="rejected-dot" />
+                  Rejected
+                </span>
+              </div>
             </div>
           </div>
-          <div className="admin-kpi-footer"><span className="admin-kpi-dot" />{loading ? "Loading requests..." : leaveStats ? `${leaveStats.approved} approved · ${leaveStats.rejected} rejected` : "Data unavailable"}</div>
+          <div className="admin-kpi-footer">
+            <span className="admin-kpi-dot" />
+            {loading
+              ? "Loading requests..."
+              : leaveStats
+                ? `${leaveStats.approved} approved · ${leaveStats.rejected} rejected`
+                : "Data unavailable"}
+          </div>
           <div className="admin-kpi-wave" aria-hidden="true" />
         </article>
       </section>
@@ -468,26 +524,20 @@ const attendanceItems = [
       {/* CHARTS — EMPLOYEE PANEL STYLE */}
 
       <section className="emp-chart-grid">
-
         {/* ATTENDANCE DONUT */}
 
         <article className="emp-panel">
           <div className="emp-panel-heading">
             <div>
               <h3>Today's attendance</h3>
-              <p>
-                Present, absent, on leave and not checked in
-              </p>
+              <p>Present, absent, on leave and not checked in</p>
             </div>
 
             <span className="emp-period">Today</span>
           </div>
 
           {loading ? (
-            <div 
-              className="emp-no-requests"
-              aria-hidden="true"
-            />
+            <div className="emp-no-requests" aria-hidden="true" />
           ) : !dashboard ? (
             <div className="emp-no-requests">
               <p>Attendance data is unavailable.</p>
@@ -499,9 +549,7 @@ const attendanceItems = [
               </div>
 
               <h4>No attendance statistics yet</h4>
-              <p>
-                Attendance information will appear here.
-              </p>
+              <p>Attendance information will appear here.</p>
             </div>
           ) : (
             <div className="emp-leave-chart">
@@ -520,10 +568,7 @@ const attendanceItems = [
 
               <div className="emp-leave-list">
                 {attendanceItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="emp-leave-item"
-                  >
+                  <div key={item.label} className="emp-leave-item">
                     <span
                       className="emp-leave-color"
                       style={{
@@ -531,9 +576,7 @@ const attendanceItems = [
                       }}
                     />
 
-                    <span className="emp-leave-name">
-                      {item.label}
-                    </span>
+                    <span className="emp-leave-name">{item.label}</span>
 
                     <strong>{item.value}</strong>
                   </div>
@@ -549,18 +592,14 @@ const attendanceItems = [
           <div className="emp-panel-heading">
             <div>
               <h3>Leave requests by status</h3>
-              <p>
-                Pending, approved and rejected requests
-              </p>
+              <p>Pending, approved and rejected requests</p>
             </div>
 
             <span className="emp-period">Overview</span>
           </div>
 
           {loading ? (
-            <div className="emp-no-requests"
-                 aria-hidden="true"
-            /> 
+            <div className="emp-no-requests" aria-hidden="true" />
           ) : !dashboard ? (
             <div className="emp-no-requests">
               <p>Leave request data is unavailable.</p>
@@ -573,26 +612,19 @@ const attendanceItems = [
 
               <h4>No leave requests yet</h4>
 
-              <p>
-                Employee leave requests will appear here.
-              </p>
+              <p>Employee leave requests will appear here.</p>
             </div>
           ) : (
             <div className="emp-request-overview">
               <div className="emp-request-total">
                 <span>Total Requests</span>
                 <strong>{totalLeaveRequests}</strong>
-                <small>
-                  Employee leave application summary
-                </small>
+                <small>Employee leave application summary</small>
               </div>
 
               <div className="emp-request-list">
                 {leaveItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="emp-request-item"
-                  >
+                  <div key={item.label} className="emp-request-item">
                     <div className="emp-request-row">
                       <div>
                         <span
@@ -614,9 +646,7 @@ const attendanceItems = [
                           backgroundColor: item.color,
                           width: `${
                             totalLeaveRequests > 0
-                              ? (item.value /
-                                  totalLeaveRequests) *
-                                100
+                              ? (item.value / totalLeaveRequests) * 100
                               : 0
                           }%`,
                         }}
@@ -636,9 +666,7 @@ const attendanceItems = [
         <div className="emp-panel-heading">
           <div>
             <h3>Today's check-ins</h3>
-            <p>
-              Employee attendance and working hours
-            </p>
+            <p>Employee attendance and working hours</p>
           </div>
 
           <div className="admin-match-panel-actions">
@@ -676,10 +704,7 @@ const attendanceItems = [
               attendanceRecords === null ||
               attendanceRecords.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="emp-table-empty"
-                  >
+                  <td colSpan={6} className="emp-table-empty">
                     {loading
                       ? "Loading attendance..."
                       : attendanceRecords === null
@@ -692,25 +717,12 @@ const attendanceItems = [
                   const status = getStatus(record);
 
                   return (
-                    <tr
-                      key={
-                        record._id ||
-                        `${record.user_id}-${index}`
-                      }
-                    >
+                    <tr key={record._id || `${record.user_id}-${index}`}>
                       <td>{record.employeeId || "—"}</td>
                       <td>{record.email || "—"}</td>
-                      <td>
-                        {formatTime(record.checkInTime)}
-                      </td>
-                      <td>
-                        {formatTime(record.checkOutTime)}
-                      </td>
-                      <td>
-                        {formatDuration(
-                          record.totalWorkingSeconds
-                        )}
-                      </td>
+                      <td>{formatTime(record.checkInTime)}</td>
+                      <td>{formatTime(record.checkOutTime)}</td>
+                      <td>{formatDuration(record.totalWorkingSeconds)}</td>
                       <td>
                         <span
                           className={`emp-status ${

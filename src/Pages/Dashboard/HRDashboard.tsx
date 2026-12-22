@@ -15,6 +15,7 @@ import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration
 import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
 import CalendarMonthRounded from "@mui/icons-material/CalendarMonthRounded";
 import AccessTimeRounded from "@mui/icons-material/AccessTimeRounded";
+import ChristmasGate from "../../Components/Christmas/ChristmasGate";
 
 import api from "../../api/axiosInstance";
 import "./Dashboard.css";
@@ -490,6 +491,7 @@ function HRDashboard() {
   return (
     <Box component="main" className="admin-dashboard__main">
       <BirthdayCheckInCelebration />
+      <ChristmasGate />
 
       {/* HR WELCOME BANNER */}
       <section className="emp-welcome hr-welcome">

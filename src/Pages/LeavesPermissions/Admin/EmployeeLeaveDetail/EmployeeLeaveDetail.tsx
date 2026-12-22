@@ -1,10 +1,16 @@
-
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
-  Alert, Box, Button, Chip, CircularProgress, Paper,
-  Snackbar, TextField, Typography,
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Paper,
+  Snackbar,
+  TextField,
+  Typography,
 } from "@mui/material";
 
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
@@ -16,19 +22,12 @@ import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import HealthAndSafetyOutlinedIcon from "@mui/icons-material/HealthAndSafetyOutlined";
 
-import {
-  useNavigate,
-  useParams,
-} from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import api from "../../../../api/axiosInstance";
 import "./EmployeeLeaveDetail.css";
 
-type RequestStatus =
-  | "Pending"
-  | "Approved"
-  | "Rejected"
-  | "Cancelled";
+type RequestStatus = "Pending" | "Approved" | "Rejected" | "Cancelled";
 
 type ReviewStatus = "Approved" | "Rejected";
 
@@ -101,9 +100,7 @@ interface LeaveRequest {
 const getBusinessYear = (date = new Date()) => {
   const year = date.getFullYear();
 
-  return date.getMonth() >= 3
-    ? `${year}-${year + 1}`
-    : `${year - 1}-${year}`;
+  return date.getMonth() >= 3 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 };
 
 const formatDate = (value?: string | null) => {
@@ -137,9 +134,8 @@ const getLeaveTypeLabel = (value: string) => {
 
 const getApiError = (error: unknown, fallback: string) => {
   if (typeof error === "object" && error !== null && "response" in error) {
-    const response = (
-      error as { response?: { data?: { message?: string } } }
-    ).response;
+    const response = (error as { response?: { data?: { message?: string } } })
+      .response;
     if (response?.data?.message) return response.data.message;
   }
 
@@ -170,11 +166,9 @@ function Details() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [request, setRequest] =
-    useState<LeaveRequest | null>(null);
+  const [request, setRequest] = useState<LeaveRequest | null>(null);
 
-  const [reviewStatus, setReviewStatus] =
-    useState<ReviewStatus | null>(null);
+  const [reviewStatus, setReviewStatus] = useState<ReviewStatus | null>(null);
 
   const [rejectionReason, setRejectionReason] = useState("");
   const [loading, setLoading] = useState(true);
@@ -193,26 +187,19 @@ function Details() {
     setError("");
 
     try {
-      const response = await api.post<LeaveListResponse>(
-        "/leave-apply/list",
-        {
-          status: "",
-          businessYear: getBusinessYear(),
-        }
-      );
+      const response = await api.post<LeaveListResponse>("/leave-apply/list", {
+        status: "",
+        businessYear: getBusinessYear(),
+      });
 
       if (!response.data.success) {
         throw new Error(
-          response.data.message || "Unable to load leave request."
+          response.data.message || "Unable to load leave request.",
         );
       }
 
       const data = response.data.data;
-      const records = Array.isArray(data)
-        ? data
-        : data
-          ? [data]
-          : [];
+      const records = Array.isArray(data) ? data : data ? [data] : [];
 
       const found = records.find((item) => item._id === id);
 
@@ -227,11 +214,10 @@ function Details() {
       // Optional policy calculation. If policy lookup
       // fails, the request still remains viewable.
       try {
-        const policyResponse =
-          await api.post<LeavePolicyResponse>(
-            "/leaves/list",
-            { businessYear: getBusinessYear() }
-          );
+        const policyResponse = await api.post<LeavePolicyResponse>(
+          "/leaves/list",
+          { businessYear: getBusinessYear() },
+        );
 
         if (
           policyResponse.data.success &&
@@ -241,28 +227,26 @@ function Details() {
 
           if (policy) {
             const employeeRequests = records.filter(
-              (item) => item.user_id === found.user_id
+              (item) => item.user_id === found.user_id,
             );
 
             const approvedDays = (type: string) =>
               employeeRequests
                 .filter(
                   (item) =>
-                    item.leaveType === type &&
-                    item.status === "Approved"
+                    item.leaveType === type && item.status === "Approved",
                 )
                 .reduce(
-                  (total, item) =>
-                    total + (Number(item.totalDays) || 0),
-                  0
+                  (total, item) => total + (Number(item.totalDays) || 0),
+                  0,
                 );
 
             const permissionDate = new Date();
             const currentMonth = permissionDate.getMonth() + 1;
             const currentYear = permissionDate.getFullYear();
 
-            const approvedPermissionHours =
-              employeeRequests.filter((item) => {
+            const approvedPermissionHours = employeeRequests
+              .filter((item) => {
                 const date = item.fromDate.slice(0, 10);
                 const year = Number(date.slice(0, 4));
                 const month = Number(date.slice(5, 7));
@@ -273,28 +257,23 @@ function Details() {
                   year === currentYear &&
                   month === currentMonth
                 );
-              }).reduce(
-                (total, item) =>
-                  total + (Number(item.totalHours) || 0),
-                0
+              })
+              .reduce(
+                (total, item) => total + (Number(item.totalHours) || 0),
+                0,
               );
 
             mapped.currentCasualLeave = Math.max(
               0,
-              (Number(policy.casualLeave) || 0) -
-                approvedDays("CL")
+              (Number(policy.casualLeave) || 0) - approvedDays("CL"),
             );
 
             mapped.currentSickLeave = Math.max(
               0,
-              (Number(policy.sickLeave) || 0) -
-                approvedDays("SL")
+              (Number(policy.sickLeave) || 0) - approvedDays("SL"),
             );
 
-            mapped.currentPermission = Math.max(
-              0,
-              4 - approvedPermissionHours
-            );
+            mapped.currentPermission = Math.max(0, 4 - approvedPermissionHours);
           }
         }
       } catch {
@@ -305,9 +284,7 @@ function Details() {
       setReviewStatus(null);
       setRejectionReason(mapped.rejectionReason ?? "");
     } catch (err) {
-      setError(
-        getApiError(err, "Failed to load leave request.")
-      );
+      setError(getApiError(err, "Failed to load leave request."));
     } finally {
       setLoading(false);
     }
@@ -328,10 +305,7 @@ function Details() {
       return;
     }
 
-    if (
-      reviewStatus === "Rejected" &&
-      !rejectionReason.trim()
-    ) {
+    if (reviewStatus === "Rejected" && !rejectionReason.trim()) {
       setError("Please enter a reason for rejecting this request.");
       return;
     }
@@ -348,18 +322,16 @@ function Details() {
           ...(reviewStatus === "Rejected"
             ? { rejectionReason: rejectionReason.trim() }
             : {}),
-        }
+        },
       );
 
       if (response.data.success === false) {
-        throw new Error(
-          response.data.message || "Unable to review request."
-        );
+        throw new Error(response.data.message || "Unable to review request.");
       }
 
       setMessage(
         response.data.message ||
-          `Leave request ${reviewStatus.toLowerCase()} successfully.`
+          `Leave request ${reviewStatus.toLowerCase()} successfully.`,
       );
 
       /*
@@ -368,9 +340,7 @@ function Details() {
        */
       await fetchRequest();
     } catch (err) {
-      setError(
-        getApiError(err, "Failed to review leave request.")
-      );
+      setError(getApiError(err, "Failed to review leave request."));
     } finally {
       setSaving(false);
     }
@@ -441,10 +411,7 @@ function Details() {
       )}
 
       {loading && !request ? (
-        <Paper elevation={0} className="leave-details__empty">
-          <CircularProgress size={26} sx={{ color: "#087b4d" }} />
-          <Typography>Loading leave request...</Typography>
-        </Paper>
+        <Box sx={{ minHeight: 190 }} />
       ) : request ? (
         <>
           <Box className="leave-details__balance-cards">
@@ -475,10 +442,7 @@ function Details() {
             />
           </Box>
 
-          <Paper
-            elevation={0}
-            className="leave-details__request-card"
-          >
+          <Paper elevation={0} className="leave-details__request-card">
             <Box className="leave-details__request-heading">
               <Box>
                 <Typography className="leave-details__request-title">
@@ -492,32 +456,22 @@ function Details() {
             </Box>
 
             <Box className="leave-details__form">
+              <ReadonlyField label="Request Type" value={request.leaveType} />
               <ReadonlyField
-                label="Request Type"
-                value={request.leaveType}
-              />
-              <ReadonlyField
-                label={request.rawLeaveType === "PERMISSION"
-                  ? "Permission Date"
-                  : "Start Date"}
+                label={
+                  request.rawLeaveType === "PERMISSION"
+                    ? "Permission Date"
+                    : "Start Date"
+                }
                 value={request.startDate}
               />
               {request.rawLeaveType !== "PERMISSION" && (
-                <ReadonlyField
-                  label="End Date"
-                  value={request.endDate}
-                />
+                <ReadonlyField label="End Date" value={request.endDate} />
               )}
               {request.rawLeaveType === "PERMISSION" ? (
                 <>
-                  <ReadonlyField
-                    label="Start Time"
-                    value={request.startTime}
-                  />
-                  <ReadonlyField
-                    label="End Time"
-                    value={request.endTime}
-                  />
+                  <ReadonlyField label="Start Time" value={request.startTime} />
+                  <ReadonlyField label="End Time" value={request.endTime} />
                   <ReadonlyField
                     label="Total Hours"
                     value={`${request.totalHours} hr`}
@@ -529,19 +483,14 @@ function Details() {
                   value={`${request.totalDays} days`}
                 />
               )}
-              <ReadonlyField
-                label="Reason"
-                value={request.reason}
-                full
-              />
-              {request.status === "Rejected" &&
-                request.rejectionReason && (
-                  <ReadonlyField
-                    label="Rejection Reason"
-                    value={request.rejectionReason}
-                    full
-                  />
-                )}
+              <ReadonlyField label="Reason" value={request.reason} full />
+              {request.status === "Rejected" && request.rejectionReason && (
+                <ReadonlyField
+                  label="Rejection Reason"
+                  value={request.rejectionReason}
+                  full
+                />
+              )}
             </Box>
 
             {canReview ? (
@@ -557,9 +506,7 @@ function Details() {
                 <Box className="leave-details__status-actions">
                   <Button
                     variant={
-                      reviewStatus === "Approved"
-                        ? "contained"
-                        : "outlined"
+                      reviewStatus === "Approved" ? "contained" : "outlined"
                     }
                     startIcon={<CheckCircleOutlineOutlinedIcon />}
                     className="leave-details__approve-button"
@@ -574,9 +521,7 @@ function Details() {
 
                   <Button
                     variant={
-                      reviewStatus === "Rejected"
-                        ? "contained"
-                        : "outlined"
+                      reviewStatus === "Rejected" ? "contained" : "outlined"
                     }
                     startIcon={<CancelOutlinedIcon />}
                     className="leave-details__reject-button"
@@ -598,9 +543,7 @@ function Details() {
                     label="Rejection Reason"
                     placeholder="Explain why this request is being rejected"
                     value={rejectionReason}
-                    onChange={(event) =>
-                      setRejectionReason(event.target.value)
-                    }
+                    onChange={(event) => setRejectionReason(event.target.value)}
                     disabled={saving}
                     required
                   />
@@ -633,9 +576,7 @@ function Details() {
         </>
       ) : (
         <Paper elevation={0} className="leave-details__empty">
-          <Typography>
-            Leave request could not be found.
-          </Typography>
+          <Typography>Leave request could not be found.</Typography>
         </Paper>
       )}
     </Box>
@@ -643,22 +584,26 @@ function Details() {
 }
 
 function ReadonlyField({
-  label, value, full = false,
+  label,
+  value,
+  full = false,
 }: {
   label: string;
   value: string;
   full?: boolean;
 }) {
   return (
-    <Box className={`leave-details__form-field ${
-      full ? "leave-details__form-field--full" : ""
-    }`}>
-      <Typography className="leave-details__form-label">
-        {label}
-      </Typography>
-      <Box className={`leave-details__readonly-field ${
-        full ? "leave-details__readonly-field--reason" : ""
-      }`}>
+    <Box
+      className={`leave-details__form-field ${
+        full ? "leave-details__form-field--full" : ""
+      }`}
+    >
+      <Typography className="leave-details__form-label">{label}</Typography>
+      <Box
+        className={`leave-details__readonly-field ${
+          full ? "leave-details__readonly-field--reason" : ""
+        }`}
+      >
         <Typography>{value || "-"}</Typography>
       </Box>
     </Box>
@@ -666,7 +611,11 @@ function ReadonlyField({
 }
 
 function BalanceCard({
-  label, value, unit, icon, textValue = false,
+  label,
+  value,
+  unit,
+  icon,
+  textValue = false,
 }: {
   label: string;
   value: string | number | null;
@@ -687,9 +636,7 @@ function BalanceCard({
         >
           {value ?? "—"}
         </Typography>
-        <Typography className="leave-details__balance-unit">
-          {unit}
-        </Typography>
+        <Typography className="leave-details__balance-unit">{unit}</Typography>
       </Box>
       <Box className="leave-details__balance-icon">{icon}</Box>
     </Paper>

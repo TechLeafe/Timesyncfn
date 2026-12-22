@@ -22,6 +22,7 @@ import "./Dashboard.css";
 import "./EmployeeDashboard.css";
 
 import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
+import ChristmasGate from "../../Components/Christmas/ChristmasGate";
 
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
 /* ================= TYPES ================= */
@@ -482,6 +483,7 @@ const EmployeeDashboard = () => {
   return (
     <main className="emp-premium-dashboard">
       <BirthdayCheckInCelebration />
+      <ChristmasGate />
 
       <section className="emp-dashboard-top">
         <div className="emp-dashboard-main">
