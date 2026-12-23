@@ -18,6 +18,7 @@ export interface ChristmasSplashProps {
   message?: string;
   /** Called when the employee presses "Enjoy the holidays" / Esc */
   onClose?: () => void;
+  onEnjoy?: () => void;
 }
 
 type Phase = "intro" | "ready" | "opening" | "card";
@@ -540,6 +541,7 @@ export default function ChristmasSplash({
   gift,
   message,
   onClose,
+  onEnjoy,
 }: ChristmasSplashProps) {
   const reduced = useMemo(prefersReducedMotion, []);
   const [phase, setPhase] = useState<Phase>(reduced ? "ready" : "intro");
@@ -765,7 +767,7 @@ export default function ChristmasSplash({
               ref={closeBtnRef}
               type="button"
               className="cs-card__close"
-              onClick={close}
+              onClick={onEnjoy ?? close}
             >
               Enjoy the holidays!
             </button>

@@ -999,3 +999,69 @@
     opacity: 1;
   }
 }
+/* ---------- close button (always on top) + team poster ---------- */
+.cs-all {
+  position: relative;
+  z-index: 10000;
+  transition: opacity 0.4s ease;
+}
+.cs-all--leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.cs-skip {
+  display: none;
+}
+.cs-exit {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 10002;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffd76a;
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cs-exit:hover {
+  color: #fff;
+}
+.cs-exit:focus-visible {
+  outline: 2px solid #f6c453;
+  outline-offset: 2px;
+}
+.cs-poster {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  overflow: hidden;
+  background: #35523f;
+  animation: cs-poster-in 0.8s ease both;
+}
+.cs-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: cs-poster-zoom 1.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes cs-poster-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cs-poster-zoom {
+  from {
+    transform: scale(0.85);
+  }
+}
+
+/* smaller snowman, so the hat doesn't cover the "Tap Christmas" text */
+.cs-snowman {
+  width: clamp(150px, 28vh, 300px);
+}
