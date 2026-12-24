@@ -1,6 +1,6 @@
 /** First and last day the splash is allowed to appear (employee's local date, YYYY-MM-DD). */
 const START = "2026-12-22";
-const END = "2026-12-25";
+const END = "2026-12-24";
 
 const LOGIN_KEY = "christmas-2026:just-logged-in";
 const seenKey = (employeeId: string) => `christmas-2026:seen:${employeeId}`;
@@ -32,9 +32,9 @@ export function armChristmasSplash(): void {
  * already logged in opens the dashboard. A plain page refresh does not replay it.
  */
 export function shouldShowChristmasSplash(employeeId: string): boolean {
-  if (isPreview()) return true;
   const t = today();
   if (t < START || t > END) return false;
+  if (isPreview()) return true;
   try {
     return (
       sessionStorage.getItem(LOGIN_KEY) === "1" ||

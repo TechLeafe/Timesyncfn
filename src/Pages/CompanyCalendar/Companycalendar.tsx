@@ -1385,7 +1385,7 @@ export default function CompanyCalendar() {
                     Monthly Achievement
                   </button>
                 )}
-                {isCompanyAdmin && !loading && monthHolidays.length > 0 && (
+                {isCompanyAdmin && !loading && (
                   <button
                     type="button"
                     className="cc-declare-achievement-btn"
