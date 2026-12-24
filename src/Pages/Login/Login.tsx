@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
-import { armChristmasSplash } from "../../Components/Christmas/christmasTrigger";
 
 import api from "../../api/axiosInstance";
 import { isMobileDevice } from "../../utils/deviceDetection";
@@ -223,7 +222,6 @@ export function Login() {
 
       // SAVE USER AND SESSION
       storeLogin(user);
-      armChristmasSplash();
 
       // NAVIGATE TO DASHBOARD
       redirectUser(validUserType);

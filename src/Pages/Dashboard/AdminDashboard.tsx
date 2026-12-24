@@ -18,7 +18,6 @@ import { Alert, Button } from "@mui/material";
 import api from "../../api/axiosInstance";
 import DailyInspiration from "../../Components/DailyInspiration/DailyInspiration";
 import BirthdayCheckInCelebration from "../../Components/BirthdayCelebration/BirthdayCheckInCelebration";
-import ChristmasGate from "../../Components/Christmas/ChristmasGate";
 
 import "./Dashboard.css";
 import "./EmployeeDashboard.css";
@@ -361,8 +360,6 @@ function AdminDashboard() {
   return (
     <main className="emp-premium-dashboard admin-employee-match">
       <BirthdayCheckInCelebration />
-      <ChristmasGate />
-
       {/* WELCOME BANNER */}
 
       <section className="emp-welcome">
