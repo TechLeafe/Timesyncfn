@@ -17,6 +17,7 @@ import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import Sidebar from "../Components/Sidebar/Sidebar";
 import ProfileDropdown from "../Components/ProfileDropdown/ProfileDropdown";
 import BirthdayFooter from "../Components/BirthdayFooter/BirthdayFooter";
+import NewYearVideoGate from "../Components/NewYear/NewYearVideoGate";
 
 // Employee Support popup
 import EmployeeSupportDialog from "../Components/support/EmployeeSupportDialog";
@@ -292,6 +293,7 @@ const MainLayout = () => {
       ====================================== */}
 
       <EmployeeSupportDialog open={supportOpen} onClose={handleCloseSupport} />
+      <NewYearVideoGate />
 
       {/* ======================================
           DIWALI CELEBRATION BANNER
