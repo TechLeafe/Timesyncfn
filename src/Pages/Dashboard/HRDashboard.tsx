@@ -60,6 +60,11 @@ interface DailyAttendanceRecord {
   checkInTime: string | null;
   checkOutTime: string | null;
   totalWorkingSeconds: number | null;
+  isOnDuty?: boolean;
+  activeODSession?: {
+    status: string;
+    reason: string;
+  } | null;
 }
 
 interface ApiResponse<T> {
@@ -148,19 +153,11 @@ const formatDuration = (value?: number | null): string => {
   return `${hours}h ${minutes}m`;
 };
 
-const attendanceStatus = (record: DailyAttendanceRecord) => {
-  if (record.checkInTime && record.checkOutTime) {
-    return "Checked Out";
-  }
-
-  if (record.checkInTime) {
-    return "Checked In";
-  }
-
-  return "Not Checked In";
-};
-
 const statusPillClass = (status: string) => {
+  if (status === "On-Duty") {
+    return "admin-dashboard__status-pill--on-duty";
+  }
+
   if (status === "Checked Out") {
     return "admin-dashboard__status-pill--present";
   }
@@ -586,7 +583,7 @@ function HRDashboard() {
 
       {/* TODAY'S CHECK-INS */}
 
-      <Box className="admin-dashboard__table-card">
+      <Box className="admin-dashboard__table-card hr-dashboard__table-card">
         <Box className="admin-dashboard__table-title">Today's Check-ins</Box>
 
         <Box className="admin-dashboard__table-wrapper">
@@ -623,6 +620,25 @@ function HRDashboard() {
                 </tr>
               ) : (
                 todaysAttendance.map((record, index) => {
+                  const attendanceStatus = (record: DailyAttendanceRecord) => {
+                    if (
+                      record.isOnDuty ||
+                      record.activeODSession?.status === "In Progress"
+                    ) {
+                      return "On-Duty";
+                    }
+
+                    if (record.checkInTime && record.checkOutTime) {
+                      return "Checked Out";
+                    }
+
+                    if (record.checkInTime) {
+                      return "Checked In";
+                    }
+
+                    return "Not Checked In";
+                  };
+
                   const status = attendanceStatus(record);
 
                   return (

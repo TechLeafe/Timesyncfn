@@ -66,6 +66,10 @@ interface DailyAttendanceRecord {
   checkInTime: string | null;
   checkOutTime: string | null;
   totalWorkingSeconds: number | null;
+  isOnDuty?: boolean;
+  activeODSession?: {
+    status?: string;
+  } | null;
 }
 
 interface ApiResponse<T> {
@@ -135,6 +139,10 @@ const formatDuration = (seconds: number | null) => {
 };
 
 const getStatus = (record: DailyAttendanceRecord) => {
+  if (record.isOnDuty || record.activeODSession?.status === "In Progress") {
+    return "On-Duty";
+  }
+
   if (record.checkInTime && record.checkOutTime) {
     return "Checked Out";
   }
@@ -727,7 +735,9 @@ function AdminDashboard() {
                               ? "emp-status-complete"
                               : status === "Checked In"
                                 ? "emp-status-active"
-                                : "emp-status-pending"
+                                : status === "On-Duty"
+                                  ? "emp-status-on-duty"
+                                  : "emp-status-pending"
                           }`}
                         >
                           {status}

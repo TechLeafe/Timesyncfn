@@ -56,24 +56,13 @@ interface AttendanceRecord {
   day: string;
   user_id: string;
   employeeId: string;
-  email: string;
   checkInTime: string | null;
   checkOutTime: string | null;
   totalWorkingSeconds: number | null;
   actualWorkingSeconds?: number;
-  requestedPermissionHours?: number;
   approvedPermissionRequestedHours?: number;
-  approvedPermissionHours?: number;
-  permissionStatus?: string | null;
-  totalCreditedWorkingSeconds?: number;
-  monthlyPermissionAllowanceHours?: number;
-  monthlyPermissionUsedHours?: number;
   monthlyPermissionRemainingHours?: number;
   employeeName?: string;
-  permissionRequests?: {
-    totalHours: number;
-    status: string;
-  }[];
   attendanceStatus?: string;
   approvalStatus?: "Pending" | "Approved" | "Rejected";
 }
@@ -157,7 +146,6 @@ type AttendanceCardField = {
 type AttendanceFilterField =
   | "date"
   | "employeeId"
-  | "email"
   | "checkIn"
   | "checkOut";
 
@@ -238,18 +226,6 @@ const formatDuration = (totalSeconds: number | null): string => {
 
 const formatPermissionHours = (hours?: number): string =>
   formatDuration(Number.isFinite(hours) ? Number(hours) * 3600 : null);
-
-const formatPermissionRequests = (
-  requests?: AttendanceRecord["permissionRequests"],
-): string =>
-  requests?.length
-    ? requests
-        .map(
-          (request) =>
-            `${formatPermissionHours(request.totalHours)} ${request.status}`,
-        )
-        .join(", ")
-    : "-";
 
 const attendanceStatus = (record: AttendanceRecord): AttendanceStatus => {
   if (record.checkInTime && record.checkOutTime) {
@@ -1373,12 +1349,8 @@ const AttendanceSection = memo(function AttendanceSection({
     ? [
         { field: "date", label: "Date" },
         { field: "employeeId", label: "Employee ID" },
-        { field: "email", label: "Email" },
       ]
-    : [
-        { field: "employeeId", label: "Employee ID" },
-        { field: "email", label: "Email" },
-      ];
+    : [{ field: "employeeId", label: "Employee ID" }];
 
   const filteredRecords = useMemo(() => {
     const term = appliedFilter.value.trim().toLowerCase();
@@ -1388,7 +1360,6 @@ const AttendanceSection = memo(function AttendanceSection({
       const value = {
         date: record.day?.slice(0, 10) || "",
         employeeId: record.employeeId || "",
-        email: record.email || "",
         checkIn: formatDateTime(record.checkInTime),
         checkOut: formatDateTime(record.checkOutTime),
       }[appliedFilter.field];
@@ -1402,18 +1373,10 @@ const AttendanceSection = memo(function AttendanceSection({
       ...(showDay ? ["Date"] : []),
       "Employee ID",
       "Employee Name",
-      "Email",
       "Check In",
       "Check Out",
       "Working Hours",
-      "Requested Permission",
-      "Permission Requests",
-      "Permission Status",
       "Approved Permission",
-      "Eligible Permission",
-      "Credited Working Hours",
-      "Monthly Allowance",
-      "Monthly Used",
       "Monthly Remaining",
       "Final Attendance Status",
       "Approval Status",
@@ -1424,20 +1387,12 @@ const AttendanceSection = memo(function AttendanceSection({
         ...(showDay ? [formatDay(record.day)] : []),
         record.employeeId || "-",
         record.employeeName || "-",
-        record.email || "-",
         formatDateTime(record.checkInTime),
         formatDateTime(record.checkOutTime),
         formatDuration(
           record.actualWorkingSeconds ?? record.totalWorkingSeconds,
         ),
-        formatPermissionHours(record.requestedPermissionHours),
-        formatPermissionRequests(record.permissionRequests),
-        record.permissionStatus || "-",
         formatPermissionHours(record.approvedPermissionRequestedHours),
-        formatPermissionHours(record.approvedPermissionHours),
-        formatDuration(record.totalCreditedWorkingSeconds ?? null),
-        formatPermissionHours(record.monthlyPermissionAllowanceHours),
-        formatPermissionHours(record.monthlyPermissionUsedHours),
         formatPermissionHours(record.monthlyPermissionRemainingHours),
         record.attendanceStatus || "Pending",
         record.approvalStatus || "-",
@@ -1449,11 +1404,8 @@ const AttendanceSection = memo(function AttendanceSection({
       fileName: showDay ? "attendance-history.xlsx" : "daily-attendance.xlsx",
       sheetName: showDay ? "Attendance History" : "Daily Attendance",
       columnWidths: showDay
-        ? [
-            18, 18, 24, 32, 18, 18, 18, 16, 28, 20, 18, 18, 18, 18, 18, 18, 22,
-            18,
-          ]
-        : [18, 24, 32, 18, 18, 18, 16, 28, 20, 18, 18, 18, 18, 18, 18, 22, 18],
+        ? [18, 18, 24, 18, 18, 18, 18, 18, 22, 18]
+        : [18, 24, 18, 18, 18, 18, 22, 18, 18],
     });
   };
 
@@ -1619,18 +1571,10 @@ const AttendanceSection = memo(function AttendanceSection({
                   {showDay && <TableCell>Date</TableCell>}
                   <TableCell>Employee ID</TableCell>
                   <TableCell>Employee Name</TableCell>
-                  <TableCell>Email</TableCell>
                   <TableCell>Check In</TableCell>
                   <TableCell>Check Out</TableCell>
                   <TableCell>Actual Hours</TableCell>
-                  <TableCell>Requested Permission</TableCell>
-                  <TableCell>Permission Requests</TableCell>
-                  <TableCell>Permission Status</TableCell>
                   <TableCell>Approved Permission</TableCell>
-                  <TableCell>Eligible Permission</TableCell>
-                  <TableCell>Credited Hours</TableCell>
-                  <TableCell>Monthly Allowance</TableCell>
-                  <TableCell>Monthly Used</TableCell>
                   <TableCell>Monthly Remaining</TableCell>
                   <TableCell>Final Status</TableCell>
                   {showDay && onCorrect && (
@@ -1660,10 +1604,6 @@ const AttendanceSection = memo(function AttendanceSection({
 
                     <TableCell>{record.employeeName || "-"}</TableCell>
 
-                    <TableCell className="admin-checkinout__email-cell">
-                      {record.email || "-"}
-                    </TableCell>
-
                     <TableCell>{formatDateTime(record.checkInTime)}</TableCell>
 
                     <TableCell>{formatDateTime(record.checkOutTime)}</TableCell>
@@ -1676,39 +1616,9 @@ const AttendanceSection = memo(function AttendanceSection({
                     </TableCell>
 
                     <TableCell>
-                      {formatPermissionHours(record.requestedPermissionHours)}
-                    </TableCell>
-
-                    <TableCell>
-                      {formatPermissionRequests(record.permissionRequests)}
-                    </TableCell>
-
-                    <TableCell>{record.permissionStatus || "-"}</TableCell>
-
-                    <TableCell>
                       {formatPermissionHours(
                         record.approvedPermissionRequestedHours,
                       )}
-                    </TableCell>
-
-                    <TableCell>
-                      {formatPermissionHours(record.approvedPermissionHours)}
-                    </TableCell>
-
-                    <TableCell>
-                      {formatDuration(
-                        record.totalCreditedWorkingSeconds ?? null,
-                      )}
-                    </TableCell>
-
-                    <TableCell>
-                      {formatPermissionHours(
-                        record.monthlyPermissionAllowanceHours,
-                      )}
-                    </TableCell>
-
-                    <TableCell>
-                      {formatPermissionHours(record.monthlyPermissionUsedHours)}
                     </TableCell>
 
                     <TableCell>
@@ -1795,36 +1705,8 @@ function AttendanceMobileCard({
       ),
     },
     {
-      label: "Requested Permission",
-      value: formatPermissionHours(record.requestedPermissionHours),
-    },
-    {
-      label: "Permission Requests",
-      value: formatPermissionRequests(record.permissionRequests),
-    },
-    {
-      label: "Permission Status",
-      value: record.permissionStatus || "-",
-    },
-    {
       label: "Approved Permission",
       value: formatPermissionHours(record.approvedPermissionRequestedHours),
-    },
-    {
-      label: "Eligible Permission",
-      value: formatPermissionHours(record.approvedPermissionHours),
-    },
-    {
-      label: "Credited Working Hours",
-      value: formatDuration(record.totalCreditedWorkingSeconds ?? null),
-    },
-    {
-      label: "Monthly Allowance",
-      value: formatPermissionHours(record.monthlyPermissionAllowanceHours),
-    },
-    {
-      label: "Monthly Used",
-      value: formatPermissionHours(record.monthlyPermissionUsedHours),
     },
     {
       label: "Monthly Remaining",
@@ -1844,9 +1726,6 @@ function AttendanceMobileCard({
             {record.employeeName || "Employee"}
           </Typography>
 
-          <Typography className="admin-checkinout__mobile-email">
-            {record.email || "-"}
-          </Typography>
         </Box>
 
         <StatusPill record={record} />

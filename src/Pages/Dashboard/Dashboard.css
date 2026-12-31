@@ -82,6 +82,10 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
+.hr-dashboard__table-card {
+  margin-bottom: 24px;
+}
+
 /* =========================================================
    TABLE TITLE
 ========================================================= */
@@ -204,6 +208,13 @@
   background: #e8f5e9;
 
   color: #1b6b33;
+}
+
+/* ON-DUTY */
+.admin-dashboard__status-pill--on-duty {
+  background: #fff0df;
+  color: #d97706;
+  border: 1px solid #f5c27a;
 }
 
 /* ABSENT */

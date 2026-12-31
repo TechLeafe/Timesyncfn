@@ -8,12 +8,22 @@ import {
   Button,
   Card,
   CardContent,
-  CircularProgress,
+  //CircularProgress,
   Divider,
   Snackbar,
   Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  FormControl,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+
+import NearMeOutlinedIcon from "@mui/icons-material/NearMeOutlined";
 
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
@@ -56,6 +66,13 @@ interface StoredUser {
   userType?: number | string;
 }
 
+interface OnDutySession {
+  reason: string;
+  stepOutTime: string | null;
+  stepInTime?: string | null;
+  durationSeconds?: number | null;
+  status: "In Progress" | "Completed";
+}
 interface AttendanceRecord {
   employeeId?: string;
   user_id?: string;
@@ -63,6 +80,10 @@ interface AttendanceRecord {
   day?: string;
   checkInTime?: string | null;
   checkOutTime?: string | null;
+  isOnDuty?: boolean;
+  activeODSession?: OnDutySession | null;
+  onDutySessions?: OnDutySession[];
+  currentWorkingSeconds?: number;
   totalWorkingSeconds?: number | null;
   attendanceStatus?: string;
   activeCheckInTime?: string | null;
@@ -91,6 +112,7 @@ type AttendanceStatus =
   | "unknown"
   | "not-checked-in"
   | "checked-in"
+  | "on-duty"
   | "checked-out";
 
 type ToastMessage = {
@@ -189,6 +211,18 @@ const getDashboardRoute = (userType?: number | string) => {
   }
 };
 
+const ON_DUTY_REASONS = [
+  "Client Meeting",
+  "Bank-Related Work",
+  "Official Document Submission",
+  "Government Office Visit",
+  "Site Visit / Field Work",
+  "Vendor / Supplier Meeting",
+  "Inter-Office Visit",
+  "Company-Related Errand",
+  "Official Training / Event",
+];
+
 const EmployeeCheckInOut = () => {
   const navigate = useNavigate();
   const [mobileRestricted] = useState(() => isMobileDevice());
@@ -204,6 +238,13 @@ const EmployeeCheckInOut = () => {
 
   const [checkOutTime, setCheckOutTime] = useState<Date | null>(null);
 
+  const [onDutyModalOpen, setOnDutyModalOpen] = useState(false);
+  const [selectedODReason, setSelectedODReason] = useState("");
+  const [activeODSession, setActiveODSession] = useState<OnDutySession | null>(
+    null,
+  );
+  const [odElapsedSeconds, setOdElapsedSeconds] = useState(0);
+
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const [accumulatedSeconds, setAccumulatedSeconds] = useState(0);
@@ -216,7 +257,8 @@ const EmployeeCheckInOut = () => {
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  const isCheckedIn = status === "checked-in";
+  const isOnDuty = status === "on-duty";
+  const isCheckedIn = status === "checked-in" || isOnDuty;
   const isCheckedOut = status === "checked-out";
 
   const todayLabel = new Date().toLocaleDateString("en-IN", {
@@ -245,6 +287,8 @@ const EmployeeCheckInOut = () => {
         setAccumulatedSeconds(0);
         setElapsedSeconds(0);
         setAttendanceStatus(null);
+        setActiveODSession(null);
+        setOdElapsedSeconds(0);
         setStatus("not-checked-in");
 
         return true;
@@ -261,15 +305,26 @@ const EmployeeCheckInOut = () => {
       const validOut =
         outTime && !Number.isNaN(outTime.getTime()) ? outTime : null;
 
-      // Preserve multiple check-in session support.
+      const activeOD =
+        record.activeODSession ||
+        record.onDutySessions?.find(
+          (session) => session.status === "In Progress",
+        ) ||
+        null;
+
+      const isCurrentlyOnDuty = record.isOnDuty || Boolean(activeOD);
+
+      // Find the active check-in session.
+      // During On-Duty, the working timer must remain paused.
       const activeSession = record.sessions?.find(
         (session) => !session.checkOutTime,
       );
 
-      const activeInValue =
-        record.activeCheckInTime ||
-        activeSession?.checkInTime ||
-        (!validOut ? record.checkInTime : null);
+      const activeInValue = isCurrentlyOnDuty
+        ? null
+        : record.activeCheckInTime ||
+          activeSession?.checkInTime ||
+          (!validOut ? record.checkInTime : null);
 
       const activeInTime = activeInValue ? new Date(activeInValue) : null;
 
@@ -278,13 +333,17 @@ const EmployeeCheckInOut = () => {
           ? activeInTime
           : null;
 
-      const totalSeconds = Math.max(0, record.totalWorkingSeconds ?? 0);
+      const workingSeconds = Math.max(
+        0,
+        record.currentWorkingSeconds ?? record.totalWorkingSeconds ?? 0,
+      );
 
       setCheckInTime(validIn);
       setActiveCheckInTime(validActiveInTime);
       setCheckOutTime(validOut);
-      setAccumulatedSeconds(totalSeconds);
-      setElapsedSeconds(totalSeconds);
+      setAccumulatedSeconds(workingSeconds);
+      setElapsedSeconds(workingSeconds);
+      setActiveODSession(activeOD);
 
       setAttendanceStatus(
         validIn && !validOut
@@ -294,10 +353,16 @@ const EmployeeCheckInOut = () => {
 
       if (validOut) {
         setStatus("checked-out");
+      } else if (isCurrentlyOnDuty) {
+        setStatus("on-duty");
       } else if (validActiveInTime || validIn) {
         setStatus("checked-in");
       } else {
         setStatus("not-checked-in");
+      }
+
+      if (!isCurrentlyOnDuty) {
+        setOdElapsedSeconds(0);
       }
 
       return true;
@@ -371,7 +436,7 @@ const EmployeeCheckInOut = () => {
   /* ================= LIVE TIMER ================= */
 
   useEffect(() => {
-    if (!isCheckedIn || !activeCheckInTime) {
+    if (status !== "checked-in" || !activeCheckInTime) {
       return;
     }
 
@@ -389,6 +454,30 @@ const EmployeeCheckInOut = () => {
 
     return () => window.clearInterval(interval);
   }, [isCheckedIn, activeCheckInTime, accumulatedSeconds]);
+
+  /* ================= ON-DUTY TIMER ================= */
+
+  useEffect(() => {
+    if (!isOnDuty || !activeODSession?.stepOutTime) {
+      return;
+    }
+
+    const stepOutTime = new Date(activeODSession.stepOutTime);
+
+    if (Number.isNaN(stepOutTime.getTime())) return;
+
+    const updateODTimer = () => {
+      const seconds = Math.floor((Date.now() - stepOutTime.getTime()) / 1000);
+
+      setOdElapsedSeconds(Math.max(0, seconds));
+    };
+
+    updateODTimer();
+
+    const interval = window.setInterval(updateODTimer, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [isOnDuty, activeODSession]);
 
   /* ================= CHECK IN ================= */
 
@@ -437,9 +526,6 @@ const EmployeeCheckInOut = () => {
       setElapsedSeconds(previousSeconds);
       setStatus("checked-in");
       setAttendanceStatus(payload?.attendanceStatus ?? "In Progress");
-
-      // Temporarily disabled now that Raja's birthday celebration has ended.
-      // sessionStorage.setItem("birthday-celebration-checkin", "true");
 
       setToast({
         severity: "success",
@@ -530,23 +616,96 @@ const EmployeeCheckInOut = () => {
     }
   };
 
+  /* ================= STEP OUT ================= */
+
+  const handleStepOut = async () => {
+    if (
+      !selectedODReason ||
+      submitting ||
+      loading ||
+      !isCheckedIn ||
+      isOnDuty
+    ) {
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await api.post("/attendance/step-out", {
+        reason: selectedODReason,
+      });
+
+      setOnDutyModalOpen(false);
+      setSelectedODReason("");
+
+      await fetchStatus();
+
+      setToast({
+        severity: "success",
+        text: "Step-Out recorded successfully.",
+      });
+    } catch (err) {
+      setToast({
+        severity: "error",
+        text: getApiError(err, "Unable to Step-Out. Please try again."),
+      });
+
+      await fetchStatus();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /* ================= STEP IN ================= */
+
+  const handleStepIn = async () => {
+    if (submitting || loading || !isOnDuty) return;
+
+    setSubmitting(true);
+
+    try {
+      await api.post("/attendance/step-in");
+
+      await fetchStatus();
+
+      setToast({
+        severity: "success",
+        text: "Step-In recorded successfully. Your working timer has resumed.",
+      });
+    } catch (err) {
+      setToast({
+        severity: "error",
+        text: getApiError(err, "Unable to Step-In. Please try again."),
+      });
+
+      await fetchStatus();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   /* ================= STATUS DETAILS ================= */
 
   const statusLabel =
     status === "checked-in"
       ? "Checked In"
-      : status === "checked-out"
-        ? "Checked Out"
-        : status === "not-checked-in"
-          ? "Not Checked In"
-          : "Status Unavailable";
+      : status === "on-duty"
+        ? "On-Duty"
+        : status === "checked-out"
+          ? "Checked Out"
+          : status === "not-checked-in"
+            ? "Not Checked In"
+            : "Status Unavailable";
 
   const statusClass =
     status === "checked-in"
       ? "attendance-status-active"
-      : status === "checked-out"
-        ? "attendance-status-complete"
-        : "attendance-status-pending";
+      : status === "on-duty"
+        ? "attendance-status-on-duty"
+        : status === "checked-out"
+          ? "attendance-status-complete"
+          : "attendance-status-pending";
 
   const userInitials = employee.name
     .split(" ")
@@ -633,24 +792,18 @@ const EmployeeCheckInOut = () => {
         <Card className="employee-profile-card">
           <CardContent className="employee-profile-content">
             <Box className="employee-profile-top-label">MY ATTENDANCE</Box>
-
             <Avatar className="employee-profile-avatar">
               {userInitials || "E"}
             </Avatar>
-
             <Typography className="employee-name">{employee.name}</Typography>
-
             <Typography className="employee-designation">
               {employee.designation}
             </Typography>
-
             <Box className="employee-profile-status">
               <span className={`attendance-status-dot ${statusClass}`} />
               {statusLabel}
             </Box>
-
             <Divider className="employee-profile-divider" />
-
             <Box className="employee-session-info">
               <Box className="employee-session-row">
                 <span>Date</span>
@@ -667,7 +820,6 @@ const EmployeeCheckInOut = () => {
                 <strong>{formatClockTime(checkOutTime)}</strong>
               </Box>
             </Box>
-
             {mobileRestricted && (
               <Alert
                 severity="warning"
@@ -677,30 +829,54 @@ const EmployeeCheckInOut = () => {
                 computers.
               </Alert>
             )}
-
             <Box className="attendance-actions">
               <Button
                 fullWidth
                 variant="contained"
                 className="check-in-button"
-                disabled={actionDisabled}
+                disabled={actionDisabled || isOnDuty}
                 onClick={isCheckedIn ? handleCheckOut : handleCheckIn}
                 startIcon={
-                  submitting ? (
-                    <CircularProgress size={17} color="inherit" />
-                  ) : isCheckedIn ? (
-                    <LogoutRoundedIcon />
-                  ) : (
-                    <LoginRoundedIcon />
-                  )
+                  // submitting ? (
+                  //   <CircularProgress size={17} color="inherit" />
+                  // ) :
+                  isCheckedIn ? <LogoutRoundedIcon /> : <LoginRoundedIcon />
                 }
               >
                 {submitting
                   ? "Processing..."
-                  : isCheckedIn
-                    ? "Check Out"
-                    : "Check In"}
+                  : isOnDuty
+                    ? "On-Duty"
+                    : isCheckedIn
+                      ? "Check Out"
+                      : "Check In"}
               </Button>
+
+              {status === "checked-in" && (
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  className="on-duty-button step-out-button"
+                  disabled={actionDisabled}
+                  onClick={() => setOnDutyModalOpen(true)}
+                  startIcon={<NearMeOutlinedIcon />}
+                >
+                  Step-Out (On-Duty)
+                </Button>
+              )}
+
+              {isOnDuty && (
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  className="on-duty-button step-in-button"
+                  disabled={actionDisabled}
+                  onClick={handleStepIn}
+                  startIcon={<LoginRoundedIcon />}
+                >
+                  {submitting ? "Processing..." : "Step-In"}
+                </Button>
+              )}
             </Box>
 
             <Box className="employee-location">
@@ -762,6 +938,63 @@ const EmployeeCheckInOut = () => {
               </Box>
             </CardContent>
           </Card>
+
+          {/* ACTIVE ON-DUTY DETAILS */}
+
+          {isOnDuty && activeODSession && (
+            <Card className="on-duty-details-card">
+              <CardContent className="on-duty-details-content">
+                <Box className="on-duty-details-header">
+                  <Box className="on-duty-details-title">
+                    <Typography>Official On-Duty</Typography>
+                  </Box>
+
+                  <Box className="on-duty-active-badge">
+                    <span className="on-duty-active-dot" />
+                    In Progress
+                  </Box>
+                </Box>
+
+                <Box className="on-duty-reason-section">
+                  <LocationOnOutlinedIcon />
+                  <Typography className="on-duty-reason">
+                    {activeODSession.reason}
+                  </Typography>
+                </Box>
+
+                <Divider />
+
+                <Box className="on-duty-time-grid">
+                  <Box>
+                    <Typography className="on-duty-info-label">
+                      Step-Out Time
+                    </Typography>
+
+                    <Typography className="on-duty-info-value">
+                      {formatClockTime(activeODSession.stepOutTime)}
+                    </Typography>
+                  </Box>
+
+                  <Box>
+                    <Typography className="on-duty-info-label">
+                      On-Duty Duration
+                    </Typography>
+
+                    <Typography className="on-duty-duration">
+                      {formatTimer(odElapsedSeconds)}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                <Box className="on-duty-pause-message">
+                  <AccessTimeOutlinedIcon />
+                  <Typography>
+                    Your working timer is paused until you Step-In.
+                  </Typography>
+                </Box>
+              </CardContent>
+            </Card>
+          )}
 
           {/* EMPLOYEE DETAILS */}
 
@@ -830,6 +1063,67 @@ const EmployeeCheckInOut = () => {
           </Card>
         </Box>
       </Box>
+
+      <Dialog
+        className="on-duty-dialog"
+        open={onDutyModalOpen}
+        onClose={() => {
+          if (!submitting) {
+            setOnDutyModalOpen(false);
+            setSelectedODReason("");
+          }
+        }}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle className="on-duty-dialog-title">
+          Step-Out – On-Duty
+        </DialogTitle>
+
+        <DialogContent className="on-duty-dialog-content">
+          <Typography sx={{ mb: 2, mt: 1 }}>
+            Please select the reason for your official On-Duty activity.
+          </Typography>
+
+          <FormControl component="fieldset" fullWidth>
+            <RadioGroup
+              className="on-duty-radio-group"
+              value={selectedODReason}
+              onChange={(event) => setSelectedODReason(event.target.value)}
+            >
+              {ON_DUTY_REASONS.map((reason) => (
+                <FormControlLabel
+                  key={reason}
+                  value={reason}
+                  control={<Radio />}
+                  label={reason}
+                />
+              ))}
+            </RadioGroup>
+          </FormControl>
+        </DialogContent>
+
+        <DialogActions className="on-duty-dialog-actions" sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => {
+              setOnDutyModalOpen(false);
+              setSelectedODReason("");
+            }}
+            disabled={submitting}
+            color="inherit"
+          >
+            Cancel
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={handleStepOut}
+            disabled={!selectedODReason || submitting || loading}
+          >
+            {submitting ? "Processing..." : "Confirm Step-Out"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

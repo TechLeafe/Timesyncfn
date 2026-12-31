@@ -566,10 +566,7 @@ function EmployeeLeavesPermissions() {
 
     setRequestType(leaveType === "PERMISSION" ? "permission" : "leave");
 
-    setForm({
-      ...EMPTY_FORM,
-      ...(leaveType === "PERMISSION" ? { leaveType: "PERMISSION" } : {}),
-    });
+    setForm({ ...EMPTY_FORM });
 
     setFieldErrors({});
     setFormError("");
@@ -607,7 +604,11 @@ function EmployeeLeavesPermissions() {
   const validateForm = (): boolean => {
     const errors: FieldErrors = {};
 
-    if (form.leaveType === "PERMISSION") {
+    if (requestType === "permission") {
+      if (!form.leaveType) {
+        errors.leaveType = "Leave type is required.";
+      }
+
       if (!form.date) {
         errors.date = "Permission date is required.";
       }
@@ -690,7 +691,7 @@ function EmployeeLeavesPermissions() {
   const submitRequest = async () => {
     if (!requestType || submitting) return;
 
-    if (!leavePolicy && form.leaveType !== "PERMISSION") {
+    if (!leavePolicy && requestType !== "permission") {
       setFormError(
         policyError ||
           `Leave policy not found for business year ${getBusinessYear()}. Please ask HR/Admin to create the policy.`,
@@ -704,7 +705,7 @@ function EmployeeLeavesPermissions() {
     setFormError("");
 
     const payload =
-      form.leaveType === "PERMISSION"
+      requestType === "permission"
         ? {
             leaveType: "PERMISSION",
             fromDate: form.date,
@@ -960,7 +961,12 @@ function EmployeeLeavesPermissions() {
           )}
 
           <Box className="form-fields">
-            <FieldRow label="Leave Type" required>
+            <FieldRow
+              label={
+                requestType === "permission" ? "Permission Type" : "Leave Type"
+              }
+              required
+            >
               <FormControl
                 fullWidth
                 size="small"
@@ -974,13 +980,18 @@ function EmployeeLeavesPermissions() {
                     if (!selected) {
                       return (
                         <span style={{ color: "#263238" }}>
-                          Select Leave Type
+                          {requestType === "permission"
+                            ? "Select any option"
+                            : "Select leave type"}
                         </span>
                       );
                     }
 
                     return (
-                      LEAVE_TYPE_OPTIONS.find(
+                      (requestType === "permission"
+                        ? PERMISSION_TYPE_OPTIONS
+                        : LEAVE_TYPE_OPTIONS
+                      ).find(
                         (option) => option.value === selected,
                       )?.label || ""
                     );
@@ -1099,7 +1110,7 @@ function EmployeeLeavesPermissions() {
               </FieldRow>
             )}
 
-            {form.leaveType === "PERMISSION" ? (
+            {requestType === "permission" ? (
               <>
                 <FieldRow label="Permission Date" required>
                   <TextField

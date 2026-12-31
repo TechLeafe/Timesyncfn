@@ -519,12 +519,6 @@
   font-weight: 750 !important;
 }
 
-.admin-checkinout__email-cell {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ==========================================
    STATUS PILLS
 ========================================== */
@@ -677,13 +671,6 @@
   color: #175b3b;
   font-size: 13px;
   font-weight: 750;
-  overflow-wrap: anywhere;
-}
-
-.admin-checkinout__mobile-email.MuiTypography-root {
-  margin-top: 5px;
-  color: #8190a2;
-  font-size: 11px;
   overflow-wrap: anywhere;
 }
 
