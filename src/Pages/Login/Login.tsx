@@ -7,6 +7,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import api from "../../api/axiosInstance";
 import { isMobileDevice } from "../../utils/deviceDetection";
 import MobileAccessRestriction from "../../Components/MobileAccessRestriction";
+import { armNewYearVideo } from "../../Components/NewYear/newYearTrigger";
 import { ADMIN, EMPLOYEE, HR } from "../../data/permissions";
 import "./Login.css";
 
@@ -222,6 +223,7 @@ export function Login() {
 
       // SAVE USER AND SESSION
       storeLogin(user);
+      armNewYearVideo();
 
       // NAVIGATE TO DASHBOARD
       redirectUser(validUserType);
